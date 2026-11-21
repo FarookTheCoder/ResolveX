@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details | ResolveX</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 40px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #263247;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 30px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #243b64;
+        }
+
+        .detail {
+            padding: 15px 0;
+            border-bottom: 1px solid #e8ebf0;
+        }
+
+        .label {
+            display: inline-block;
+            width: 170px;
+            font-weight: bold;
+            color: #657187;
+        }
+
+        .value {
+            color: #263247;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 11px 20px;
+            background: #3156a3;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .back-btn:hover {
+            background: #243f7b;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>User Details</h2>
+
+    <div class="detail">
+        <span class="label">User ID:</span>
+        <span class="value" th:text="${user.id}"></span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Full Name:</span>
+        <span class="value" th:text="${user.fullName}"></span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Email:</span>
+        <span class="value" th:text="${user.email}"></span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Role:</span>
+        <span class="value" th:text="${user.role}"></span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Skills:</span>
+        <span class="value"
+              th:text="${#strings.isEmpty(user.skills) ? 'Not provided' : user.skills}">
+        </span>
+    </div>
+
+    <div class="detail">
+        <span class="label">Created At:</span>
+        <span class="value"
+              th:text="${user.createdAt != null ? #temporals.format(user.createdAt, 'dd-MM-yyyy HH:mm') : 'Not available'}">
+        </span>
+    </div>
+
+    <a th:href="${returnUrl}" class="back-btn">Back</a>
+
+</div>
+
+</body>
+</html>

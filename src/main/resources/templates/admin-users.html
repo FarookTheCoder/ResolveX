@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveX | Manage Users</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20243a;
+            padding: 35px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            color: #5145d9;
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+        }
+
+        .back-btn {
+            background: #5145d9;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px;
+        }
+
+        th, td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #171b35;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        .view-btn {
+            background: #5145d9;
+            color: white;
+            padding: 8px 13px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .status {
+            font-weight: 600;
+        }
+
+        .active {
+            color: #16834a;
+        }
+
+        .inactive {
+            color: #d33b3b;
+        }
+
+        .action-btn {
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .deactivate-btn {
+            background: #dc3545;
+        }
+
+        .activate-btn {
+            background: #198754;
+        }
+
+        .role-form {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .role-select {
+            padding: 8px;
+            border: 1px solid #d5d8e5;
+            border-radius: 6px;
+            background: white;
+            color: #20243a;
+        }
+
+        .role-btn {
+            background: #5145d9;
+        }
+
+        .role-note {
+            color: #888;
+            font-size: 12px;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+        }
+
+        .error {
+            background: #ffe5e5;
+            color: #b42318;
+        }
+
+        .success {
+            background: #e3f8eb;
+            color: #16834a;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Header -->
+        <div class="header">
+
+            <div>
+                <div class="brand">ResolveX</div>
+                <h2>Manage Users</h2>
+                <p class="subtitle">
+                    View and manage registered user accounts.
+                </p>
+            </div>
+
+            <a th:href="@{/admin/dashboard}" class="back-btn">
+                Back to Dashboard
+            </a>
+
+        </div>
+
+        <!-- Success Message -->
+        <div th:if="${successMessage}"
+             class="message success"
+             th:text="${successMessage}">
+        </div>
+
+        <!-- Error Message -->
+        <div th:if="${errorMessage}"
+             class="message error"
+             th:text="${errorMessage}">
+        </div>
+
+        <!-- Users Table -->
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Account Status</th>
+                        <th>View</th>
+                        <th>Change Role</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr th:each="user : ${users}">
+
+                        <td th:text="${user.id}"></td>
+
+                        <td th:text="${user.fullName}"></td>
+
+                        <td th:text="${user.email}"></td>
+
+                        <td th:text="${user.role}"></td>
+
+                        <!-- Account Status -->
+                        <td>
+                            <span th:if="${user.active}"
+                                  class="status active">
+                                Active
+                            </span>
+
+                            <span th:unless="${user.active}"
+                                  class="status inactive">
+                                Inactive
+                            </span>
+                        </td>
+
+                        <!-- View Details -->
+                        <td>
+                            <a th:href="@{/admin/users/{id}(id=${user.id})}"
+                               class="view-btn">
+                                View Details
+                            </a>
+                        </td>
+
+                        <!-- Change Role -->
+                        <td>
+
+                            <form
+                                th:if="${user.id != currentUserId
+                                    and user.role.name() != 'SUPER_ADMIN'
+                                    and !(currentUserRole == 'ADMIN'
+                                    and user.role.name() == 'ADMIN')}"
+                                th:action="@{/admin/users/{id}/role(id=${user.id})}"
+                                method="post"
+                                class="role-form"
+                                onsubmit="return confirm('Are you sure you want to change this user role?');">
+
+                                <select name="role"
+                                        class="role-select"
+                                        required>
+
+                                    <option value="EMPLOYEE"
+                                            th:selected="${user.role.name() == 'EMPLOYEE'}">
+                                        Employee
+                                    </option>
+
+                                    <option value="SUPPORT_AGENT"
+                                            th:selected="${user.role.name() == 'SUPPORT_AGENT'}">
+                                        Support Agent
+                                    </option>
+
+                                    <option th:if="${currentUserRole == 'SUPER_ADMIN'}"
+                                            value="ADMIN"
+                                            th:selected="${user.role.name() == 'ADMIN'}">
+                                        Admin
+                                    </option>
+
+                                </select>
+
+                                <button type="submit"
+                                        class="action-btn role-btn">
+                                    Update
+                                </button>
+
+                            </form>
+
+                            <!-- Role Management Notes -->
+                            <span th:if="${user.id == currentUserId}"
+                                  class="role-note">
+                                Your Account
+                            </span>
+
+                            <span th:if="${user.role.name() == 'SUPER_ADMIN'}"
+                                  class="role-note">
+                                Protected
+                            </span>
+
+                            <span th:if="${currentUserRole == 'ADMIN'
+                                and user.role.name() == 'ADMIN'
+                                and user.id != currentUserId}"
+                                  class="role-note">
+                                Super Admin Only
+                            </span>
+
+                        </td>
+
+                        <!-- Action: Activate / Deactivate -->
+                        <td>
+
+                            <!-- Deactivate other active employee/agent accounts -->
+                            <form
+                                th:if="${user.active
+                                    and user.id != currentUserId
+                                    and user.role.name() != 'ADMIN'
+                                    and user.role.name() != 'SUPER_ADMIN'}"
+                                th:action="@{/admin/users/{id}/status(id=${user.id})}"
+                                method="post"
+                                onsubmit="return confirm('Are you sure you want to deactivate this user?');">
+
+                                <input type="hidden"
+                                       name="active"
+                                       value="false">
+
+                                <button type="submit"
+                                        class="action-btn deactivate-btn">
+                                    Deactivate
+                                </button>
+
+                            </form>
+
+                            <!-- Reactivate other inactive employee/agent accounts -->
+                            <form
+                                th:if="${!user.active
+                                    and user.id != currentUserId
+                                    and user.role.name() != 'ADMIN'
+                                    and user.role.name() != 'SUPER_ADMIN'}"
+                                th:action="@{/admin/users/{id}/status(id=${user.id})}"
+                                method="post"
+                                onsubmit="return confirm('Are you sure you want to reactivate this user?');">
+
+                                <input type="hidden"
+                                       name="active"
+                                       value="true">
+
+                                <button type="submit"
+                                        class="action-btn activate-btn">
+                                    Reactivate
+                                </button>
+
+                            </form>
+
+                            <!-- Logged-in user's own account -->
+                            <span th:if="${user.id == currentUserId}"
+                                  class="role-note">
+                                Your Account
+                            </span>
+
+                            <!-- Other regular Admin accounts -->
+                            <span th:if="${user.id != currentUserId
+                                and user.role.name() == 'ADMIN'}"
+                                  class="role-note">
+                                Manage Admins
+                            </span>
+
+                            <!-- Other Super Admin accounts -->
+                            <span th:if="${user.id != currentUserId
+                                and user.role.name() == 'SUPER_ADMIN'}"
+                                  class="role-note">
+                                Protected
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- Empty Table -->
+                    <tr th:if="${#lists.isEmpty(users)}">
+                        <td colspan="8" class="empty">
+                            No users registered.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

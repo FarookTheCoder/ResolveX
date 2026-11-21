@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Assigned Tickets | ResolveX</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f6fa;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            margin-top: 45px;
+            margin-bottom: 40px;
+        }
+
+        .ticket-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+        }
+
+        h2 {
+            color: #29245c;
+            font-weight: 700;
+            margin-bottom: 25px;
+        }
+
+        .btn-update {
+            background: #5145d9;
+            color: white;
+        }
+
+        .btn-update:hover {
+            background: #4035b5;
+            color: white;
+        }
+
+        .resolution-note {
+            min-width: 190px;
+            resize: vertical;
+        }
+
+        .status-select {
+            min-width: 150px;
+        }
+
+        .conversation-btn {
+            background: #e9e8ff;
+            color: #4035b5;
+            border: 1px solid #d5d2ff;
+            border-radius: 7px;
+            padding: 8px 12px;
+            text-decoration: none;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .conversation-btn:hover {
+            background: #5145d9;
+            color: white;
+        }
+
+        .alert {
+            border-radius: 9px;
+            padding: 15px 18px;
+            margin-bottom: 22px;
+        }
+
+        .table th {
+            white-space: nowrap;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        @media (max-width: 600px) {
+            .ticket-card {
+                padding: 15px;
+            }
+
+            .container {
+                margin-top: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="ticket-card">
+
+        <h2>My Assigned Tickets</h2>
+
+        <!-- Success Message: Display only when there is no error -->
+        <div th:if="${successMessage != null and errorMessage == null}"
+             class="alert alert-success alert-dismissible fade show"
+             role="alert">
+
+            <strong>Success!</strong>
+
+            <span th:text="${successMessage}"></span>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+
+        </div>
+
+        <!-- Error Message -->
+        <div th:if="${errorMessage}"
+             class="alert alert-danger alert-dismissible fade show"
+             role="alert">
+
+            <strong>Unable to update ticket!</strong>
+
+            <span th:text="${errorMessage}"></span>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+
+        </div>
+
+        <!-- No Tickets Message -->
+        <div th:if="${#lists.isEmpty(tickets)}"
+             class="alert alert-info">
+
+            No tickets have been assigned to you yet.
+
+        </div>
+
+        <!-- Assigned Tickets Table -->
+        <div class="table-responsive"
+             th:if="${not #lists.isEmpty(tickets)}">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-dark">
+
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Current Status</th>
+                        <th>Update Status</th>
+                        <th>Conversation</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    <tr th:each="ticket : ${tickets}">
+
+                        <td th:text="${ticket.id}"></td>
+
+                        <td th:text="${ticket.title}"></td>
+
+                        <td th:text="${ticket.category}"></td>
+
+                        <td th:text="${ticket.priority}"></td>
+
+                        <td>
+                            <span class="badge bg-primary"
+                                  th:text="${ticket.status}">
+                            </span>
+                        </td>
+
+                        <!-- Update Status Form -->
+                        <td>
+
+                            <form th:action="@{/agent/tickets/{id}/status(id=${ticket.id})}"
+                                  method="post">
+
+                                <!-- Status Dropdown -->
+                                <select name="status"
+                                        class="form-select status-select mb-2"
+                                        required>
+
+                                    <option value="ASSIGNED"
+                                            th:selected="${ticket.status.name() == 'ASSIGNED'}">
+                                        ASSIGNED
+                                    </option>
+
+                                    <option value="IN_PROGRESS"
+                                            th:selected="${ticket.status.name() == 'IN_PROGRESS'}">
+                                        IN_PROGRESS
+                                    </option>
+
+                                    <option value="RESOLVED"
+                                            th:selected="${ticket.status.name() == 'RESOLVED'}">
+                                        RESOLVED
+                                    </option>
+
+                                    <option th:if="${ticket.status.name() == 'REOPENED'}"
+                                            value="REOPENED"
+                                            selected
+                                            disabled>
+                                        REOPENED
+                                    </option>
+
+                                </select>
+
+                                <!-- Resolution Note -->
+                                <textarea name="resolutionNote"
+                                          class="form-control resolution-note mb-2"
+                                          placeholder="Enter resolution note (required when resolving)"
+                                          rows="2"></textarea>
+
+                                <!-- Update Button -->
+                                <button type="submit"
+                                        class="btn btn-update btn-sm">
+                                    Update
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                        <!-- Conversation -->
+                        <td>
+
+                            <a th:href="@{/agent/tickets/{id}/comments(id=${ticket.id})}"
+                               class="conversation-btn">
+
+                                View Conversation
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Back to Dashboard -->
+        <a th:href="@{/agent/dashboard}"
+           class="btn btn-secondary mt-3">
+
+            Back to Dashboard
+
+        </a>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+</body>
+</html>

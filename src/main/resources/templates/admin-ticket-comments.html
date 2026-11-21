@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Ticket Conversation | ResolveX</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #263248;
+            padding: 35px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 26px;
+            color: #202b45;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #3446a5;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .back-btn:hover {
+            background: #263782;
+        }
+
+        .ticket-info {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .ticket-info h2 {
+            margin-bottom: 12px;
+            font-size: 20px;
+        }
+
+        .ticket-info p {
+            margin-top: 8px;
+            color: #647084;
+        }
+
+        .conversation {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .conversation h2 {
+            margin-bottom: 20px;
+        }
+
+        .comment {
+            border: 1px solid #e5e9f2;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 15px;
+            background: #fbfcff;
+        }
+
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .author {
+            font-weight: bold;
+            color: #3446a5;
+        }
+
+        .date {
+            font-size: 13px;
+            color: #8993a5;
+        }
+
+        .comment-text {
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .empty {
+            text-align: center;
+            color: #8993a5;
+            padding: 35px 10px;
+        }
+
+        /* Internal Notes Section */
+
+        .internal-notes-section {
+            margin-top: 30px;
+            padding: 23px;
+            background: #fff9e8;
+            border: 1px solid #f1dfaa;
+            border-radius: 12px;
+        }
+
+        .internal-notes-section h2 {
+            color: #805b00;
+            margin-bottom: 12px;
+        }
+
+        .internal-description {
+            color: #806b42;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .internal-note {
+            background: white;
+            border: 1px solid #f0dfb5;
+            border-left: 4px solid #d99b19;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+
+        .internal-note .author {
+            color: #805b00;
+        }
+
+        .internal-note-form {
+            margin-top: 22px;
+            border-top: 1px solid #ead9aa;
+            padding-top: 22px;
+        }
+
+        .internal-note-form h3 {
+            margin-bottom: 15px;
+            color: #805b00;
+            font-size: 19px;
+        }
+
+        .internal-note-form textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d9dce5;
+            border-radius: 8px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 13px;
+        }
+
+        .internal-note-form textarea:focus {
+            outline: none;
+            border-color: #d99b19;
+        }
+
+        .btn-note {
+            background: #a87508;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-note:hover {
+            background: #805b00;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        .alert-success {
+            background: #e5f7eb;
+            color: #176b35;
+        }
+
+        .alert-danger {
+            background: #fdeaea;
+            color: #a12626;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 20px 12px;
+            }
+
+            .conversation,
+            .ticket-info,
+            .internal-notes-section {
+                padding: 18px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Page Header -->
+
+    <div class="header">
+
+        <h1>Ticket Conversation</h1>
+
+        <a th:href="@{/admin/tickets}" class="back-btn">
+            ← Back to All Tickets
+        </a>
+
+    </div>
+
+
+    <!-- Ticket Information -->
+
+    <div class="ticket-info">
+
+        <h2 th:text="${ticket.title}">
+            Ticket Title
+        </h2>
+
+        <p>
+            Ticket ID:
+            <strong th:text="${ticket.id}"></strong>
+        </p>
+
+        <p>
+            Status:
+            <strong th:text="${ticket.status}"></strong>
+        </p>
+
+        <p>
+            Category:
+            <strong th:text="${ticket.category}"></strong>
+        </p>
+
+        <p>
+            Priority:
+            <strong th:text="${ticket.priority}"></strong>
+        </p>
+
+    </div>
+
+
+    <!-- Conversation History -->
+
+    <div class="conversation">
+
+        <h2>Conversation History</h2>
+
+        <div th:if="${successMessage}"
+             class="alert alert-success"
+             th:text="${successMessage}">
+        </div>
+
+        <div th:if="${errorMessage}"
+             class="alert alert-danger"
+             th:text="${errorMessage}">
+        </div>
+
+        <div th:if="${#lists.isEmpty(comments)}"
+             class="empty">
+
+            No comments have been added to this ticket yet.
+
+        </div>
+
+
+        <!-- Display Comments -->
+
+        <div th:each="comment : ${comments}"
+             class="comment">
+
+            <div class="comment-header">
+
+                <span class="author"
+                      th:text="${commentAuthors[comment.userId]}">
+
+                    User
+
+                </span>
+
+                <span class="date"
+                      th:text="${#temporals.format(comment.createdAt, 'dd MMM yyyy, hh:mm a')}">
+
+                    Date
+
+                </span>
+
+            </div>
+
+            <p class="comment-text"
+               th:text="${comment.comment}">
+
+                Comment content
+
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Internal Notes Section -->
+
+    <div class="internal-notes-section">
+
+        <h2>🔒 Internal Notes</h2>
+
+        <p class="internal-description">
+
+            Private discussion between Admins, Super Admins and Support Agents.
+            These notes are not visible to employees.
+
+        </p>
+
+
+        <!-- Empty Internal Notes Message -->
+
+        <div th:if="${#lists.isEmpty(internalNotes)}"
+             class="empty">
+
+            No internal notes have been added yet.
+
+        </div>
+
+
+        <!-- Display Existing Internal Notes -->
+
+        <div th:each="note : ${internalNotes}"
+             class="internal-note">
+
+            <div class="comment-header">
+
+                <span class="author"
+                      th:text="${noteAuthors[note.userId]}">
+
+                    Author
+
+                </span>
+
+                <span class="date"
+                      th:text="${#temporals.format(note.createdAt, 'dd MMM yyyy, hh:mm a')}">
+
+                    Date
+
+                </span>
+
+            </div>
+
+            <p class="comment-text"
+               th:text="${note.note}">
+
+                Internal note content
+
+            </p>
+
+        </div>
+
+
+        <!-- Add Internal Note Form -->
+
+        <div class="internal-note-form">
+
+            <h3>Add Internal Note</h3>
+
+            <form th:action="@{/admin/tickets/{ticketId}/internal-notes(ticketId=${ticket.id})}"
+                  method="post">
+
+                <textarea name="note"
+                          rows="4"
+                          placeholder="Write a private note for the internal team..."
+                          required></textarea>
+
+                <button type="submit" class="btn-note">
+
+                    Add Internal Note
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

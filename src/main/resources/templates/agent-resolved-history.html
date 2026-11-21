@@ -1,0 +1,658 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ResolveX | Resolved Ticket History</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20243a;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: #171b35;
+            padding: 30px 20px;
+            color: white;
+        }
+
+        .brand {
+            font-size: 26px;
+            font-weight: 700;
+            color: #a69cff;
+            margin-bottom: 45px;
+        }
+
+        .menu a {
+            display: block;
+            padding: 14px;
+            margin-bottom: 10px;
+            color: #c9cbe0;
+            text-decoration: none;
+            border-radius: 9px;
+            transition: 0.3s;
+        }
+
+        .menu a:hover,
+        .menu a.active {
+            background: #5145d9;
+            color: white;
+        }
+
+        /* Main Content */
+        .main {
+            margin-left: 250px;
+            padding: 35px;
+        }
+
+        /* Topbar */
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 28px;
+        }
+
+        .welcome {
+            color: #777;
+            margin-top: 8px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        /* Notification Bell */
+        .notification-link {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            background: white;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 23px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+            transition: 0.2s;
+        }
+
+        .notification-link:hover {
+            background: #eeeaff;
+            transform: translateY(-2px);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            background: #e63946;
+            color: white;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #f4f6fb;
+        }
+
+        /* Profile Button */
+        .profile-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            background: white;
+            color: #20243a;
+            text-decoration: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+            transition: 0.3s;
+        }
+
+        .profile-link:hover {
+            background: #7566e8;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .profile-icon {
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eeeaff;
+            color: #7566e8;
+            border-radius: 50%;
+            font-size: 15px;
+        }
+
+        .profile-link:hover .profile-icon {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        /* Summary Card */
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            border-left: 4px solid #16a34a;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+            margin-bottom: 25px;
+        }
+
+        .summary-card p {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .summary-card h2 {
+            font-size: 32px;
+            margin-top: 12px;
+            color: #16a34a;
+        }
+
+        .summary-card span {
+            display: block;
+            margin-top: 8px;
+            color: #888;
+            font-size: 13px;
+        }
+
+        /* History Section */
+        .history-section {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .section-heading h2 {
+            font-size: 20px;
+        }
+
+        .record-count {
+            background: #eeeaff;
+            color: #5145d9;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Table */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        thead {
+            background: #f5f4ff;
+        }
+
+        th {
+            padding: 16px 14px;
+            text-align: left;
+            color: #5145d9;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 17px 14px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 13px;
+            color: #555b70;
+            vertical-align: top;
+        }
+
+        tbody tr:hover {
+            background: #fafaff;
+        }
+
+        .ticket-id {
+            color: #5145d9;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .ticket-title {
+            color: #20243a;
+            font-weight: 600;
+            min-width: 150px;
+        }
+
+        .employee-name {
+            color: #343951;
+            font-weight: 600;
+        }
+
+        .resolution-note {
+            max-width: 240px;
+            min-width: 180px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .priority,
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-resolved {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-closed {
+            background: #e0e7ff;
+            color: #4338ca;
+        }
+
+        .priority-low {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .priority-medium {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .priority-high {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .priority-critical {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .resolved-date {
+            white-space: nowrap;
+            color: #555b70;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 65px 20px;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #20243a;
+        }
+
+        .empty-state p {
+            color: #888;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 11px 20px;
+            background: #5145d9;
+            color: white;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .back-link:hover {
+            background: #4035b5;
+            transform: translateY(-2px);
+        }
+
+        /* Responsive */
+        @media(max-width: 650px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+            }
+
+            .topbar-right {
+                width: 100%;
+                justify-content: flex-start;
+            }
+
+            .history-section {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="brand">ResolveX</div>
+
+        <nav class="menu">
+
+            <a th:href="@{/agent/dashboard}">
+                Dashboard
+            </a>
+
+            <a th:href="@{/agent/tickets}">
+                Assigned Tickets
+            </a>
+
+            <a th:href="@{/agent/tickets/in-progress}">
+                In Progress
+            </a>
+
+            <a th:href="@{/agent/tickets/resolved}">
+                Resolved Tickets
+            </a>
+
+            <a th:href="@{/agent/tickets/resolved-history}"
+               class="active">
+                Resolved History
+            </a>
+
+        </nav>
+
+        <form th:action="@{/logout}" method="post"
+              style="margin-top: 35px;">
+
+            <button type="submit"
+                    style="width:100%; padding:13px; background:#dc3545;
+                    color:white; border:none; border-radius:9px;
+                    cursor:pointer;">
+                Logout
+            </button>
+
+        </form>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+
+        <!-- Topbar -->
+        <div class="topbar">
+
+            <div>
+                <h1>Resolved Ticket History</h1>
+
+                <p class="welcome">
+                    Track all the IT support tickets you have resolved.
+                </p>
+            </div>
+
+            <div class="topbar-right">
+
+                <!-- Notifications -->
+                <a th:href="@{/notifications}"
+                   class="notification-link"
+                   title="View Notifications">
+
+                    🔔
+
+                    <span class="notification-badge"
+                          th:if="${unreadCount > 0}"
+                          th:text="${unreadCount}">
+                    </span>
+
+                </a>
+
+                <!-- Profile -->
+                <a th:href="@{/profile}"
+                   class="profile-link"
+                   title="View My Profile">
+
+                    <span class="profile-icon">👤</span>
+
+                    <strong>My Profile</strong>
+
+                </a>
+
+            </div>
+
+        </div>
+
+        <!-- Lifetime Statistics -->
+        <section class="summary-card">
+
+            <p>Total Tickets Resolved by You</p>
+
+            <h2 th:text="${totalResolvedTickets}">0</h2>
+
+            <span>
+                Your lifetime resolution record, including tickets
+                subsequently closed or reopened by employees.
+            </span>
+
+        </section>
+
+        <!-- Resolved History -->
+        <section class="history-section">
+
+            <div class="section-heading">
+
+                <h2>Resolution Records</h2>
+
+                <span class="record-count"
+                      th:text="${totalResolvedTickets + ' Records'}">
+                    0 Records
+                </span>
+
+            </div>
+
+            <!-- Show table when records exist -->
+            <div class="table-wrapper"
+                 th:if="${not #lists.isEmpty(tickets)}">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Ticket Title</th>
+                            <th>Employee</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Resolution Note</th>
+                            <th>Resolved On</th>
+                            <th>Current Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr th:each="ticket : ${tickets}">
+
+                            <td>
+                                <span class="ticket-id"
+                                      th:text="${'#' + ticket.id}">
+                                    #1
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="ticket-title"
+                                      th:text="${ticket.title}">
+                                    Laptop Issue
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="employee-name"
+                                      th:text="${employeeNames[ticket.createdBy]}">
+                                    Employee
+                                </span>
+                            </td>
+
+                            <td th:text="${ticket.category}">
+                                NETWORK
+                            </td>
+
+                            <td>
+
+                                <span class="priority"
+                                      th:classappend="${' priority-' + #strings.toLowerCase(ticket.priority.name())}"
+                                      th:text="${ticket.priority}">
+                                    HIGH
+                                </span>
+
+                            </td>
+
+                            <td>
+                                <div class="resolution-note"
+                                     th:text="${ticket.resolutionNote != null
+                                     ? ticket.resolutionNote : 'No resolution note provided'}">
+                                    Resolution details
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="resolved-date"
+                                      th:if="${ticket.resolvedAt != null}"
+                                      th:text="${#temporals.format(ticket.resolvedAt, 'dd MMM yyyy, hh:mm a')}">
+                                    21 Nov 2026
+                                </span>
+
+                                <span th:if="${ticket.resolvedAt == null}">
+                                    Not available
+                                </span>
+                            </td>
+
+                            <td>
+
+                                <span class="status"
+                                      th:if="${ticket.status.name() == 'RESOLVED'}"
+                                      th:classappend="' status-resolved'">
+                                    RESOLVED
+                                </span>
+
+                                <span class="status"
+                                      th:if="${ticket.status.name() == 'CLOSED'}"
+                                      th:classappend="' status-closed'">
+                                    CLOSED
+                                </span>
+
+                                <span class="status"
+                                      th:if="${ticket.status.name() != 'RESOLVED'
+                                      and ticket.status.name() != 'CLOSED'}"
+                                      th:text="${ticket.status}">
+                                    REOPENED
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state"
+                 th:if="${#lists.isEmpty(tickets)}">
+
+                <div class="empty-icon">📋</div>
+
+                <h3>No Resolved Tickets Yet</h3>
+
+                <p>
+                    You haven't resolved any tickets yet.
+                    Once you successfully resolve a ticket,
+                    it will appear here permanently.
+                </p>
+
+                <a th:href="@{/agent/tickets}"
+                   class="back-link">
+                    View Assigned Tickets
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

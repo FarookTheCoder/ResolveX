@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveX | Employee Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20243a;
+        }
+
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            background: #171b35;
+            color: white;
+            padding: 30px 20px;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 45px;
+            color: #a69cff;
+        }
+
+        .menu a {
+            display: block;
+            padding: 14px 15px;
+            margin-bottom: 10px;
+            color: #c9cbe0;
+            text-decoration: none;
+            border-radius: 9px;
+            transition: 0.3s;
+        }
+
+        .menu a:hover,
+        .menu a.active {
+            background: #5145d9;
+            color: white;
+        }
+
+        .main {
+            margin-left: 250px;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+        }
+
+        .welcome {
+            color: #777;
+            margin-top: 7px;
+        }
+
+        .user-info {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+            font-size: 14px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .card p {
+            color: #777;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin-top: 15px;
+        }
+
+        .purple { border-left: 4px solid #5145d9; }
+        .blue { border-left: 4px solid #2684e8; }
+        .orange { border-left: 4px solid #f59e0b; }
+        .green { border-left: 4px solid #16a34a; }
+
+        .content {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .content h2 {
+            margin-bottom: 12px;
+        }
+
+        .content p {
+            color: #777;
+            line-height: 1.7;
+        }
+
+        .logout-form {
+            margin-top: 35px;
+        }
+
+        .logout-btn {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 9px;
+            background: #dc3545;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background: #bb2635;
+        }
+
+        @media(max-width: 1000px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 650px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .brand {
+                margin-bottom: 20px;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">ResolveX</div>
+
+        <nav class="menu">
+            <a th:href="@{/employee/dashboard}" class="active">Dashboard</a>
+            <a th:href="@{/employee/tickets}">My Tickets</a>
+            <a th:href="@{/employee/tickets/create}">Create Ticket</a>
+            <a th:href="@{/profile}">Profile</a>
+        </nav>
+
+        <form th:action="@{/logout}" method="post" class="logout-form">
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+
+            <div>
+                <h1>Employee Dashboard</h1>
+                <p class="welcome">Welcome back to ResolveX!</p>
+            </div>
+
+            <div class="user-info">
+                Logged in as:
+                <strong th:text="${userEmail}">user@example.com</strong>
+            </div>
+
+        </div>
+
+        <section class="cards">
+
+            <div class="card purple">
+                <p>Total Tickets</p>
+                <h2>0</h2>
+            </div>
+
+            <div class="card blue">
+                <p>Open Tickets</p>
+                <h2>0</h2>
+            </div>
+
+            <div class="card orange">
+                <p>In Progress</p>
+                <h2>0</h2>
+            </div>
+
+            <div class="card green">
+                <p>Resolved Tickets</p>
+                <h2>0</h2>
+            </div>
+
+        </section>
+
+        <section class="content">
+
+            <h2>Welcome to ResolveX</h2>
+
+            <p>
+                Your centralized IT Service Management platform.
+                Manage support requests, monitor ticket progress,
+                and collaborate with your IT support team.
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

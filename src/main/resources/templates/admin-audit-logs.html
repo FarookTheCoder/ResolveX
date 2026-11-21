@@ -1,0 +1,636 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveX | Audit Logs</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #263247;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 28px;
+        }
+
+        .header h1 {
+            font-size: 27px;
+            color: #172554;
+        }
+
+        .header p {
+            color: #718096;
+            margin-top: 7px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            background: #263b80;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            background: #192b63;
+        }
+
+        .summary {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 25px;
+        }
+
+        .summary h3 {
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .summary h2 {
+            color: #263b80;
+            font-size: 30px;
+        }
+
+        /* FILTER SECTION */
+
+        .filter-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 25px;
+        }
+
+        .filter-card h2 {
+            color: #172554;
+            font-size: 19px;
+            margin-bottom: 20px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #dce2ed;
+            border-radius: 7px;
+            outline: none;
+            font-size: 13px;
+            color: #334155;
+            background: white;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            border-color: #5268b5;
+            box-shadow: 0 0 0 3px rgba(82,104,181,0.10);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+            flex-wrap: wrap;
+        }
+
+        .apply-btn,
+        .clear-btn {
+            padding: 11px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+        }
+
+        .apply-btn {
+            background: #263b80;
+            color: white;
+        }
+
+        .apply-btn:hover {
+            background: #192b63;
+        }
+
+        .clear-btn {
+            background: #eef1f7;
+            color: #475569;
+        }
+
+        .clear-btn:hover {
+            background: #dfe5ef;
+        }
+
+        /* TABLE SECTION */
+
+        .table-card {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            overflow-x: auto;
+        }
+
+        .table-card h2 {
+            margin-bottom: 20px;
+            color: #172554;
+            font-size: 19px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th {
+            background: #f1f4fa;
+            color: #53627c;
+            text-align: left;
+            padding: 14px;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 15px 14px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 13px;
+            vertical-align: top;
+        }
+
+        tr:hover td {
+            background: #fafbff;
+        }
+
+        .action {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #e8edff;
+            color: #263b80;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .role {
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .description {
+            min-width: 260px;
+            line-height: 1.6;
+            color: #64748b;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #94a3b8;
+        }
+
+        /* PAGINATION */
+
+        .pagination-info {
+            margin-top: 22px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .page-btn {
+            display: inline-block;
+            padding: 9px 14px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            background: #eef1f7;
+            color: #475569;
+            transition: 0.2s;
+        }
+
+        .page-btn:hover {
+            background: #dfe5ef;
+        }
+
+        .page-btn.active {
+            background: #263b80;
+            color: white;
+        }
+
+        .page-btn.disabled {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        @media(max-width: 900px) {
+            .filter-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <div>
+            <h1>Audit Logs</h1>
+            <p>Monitor and track important activities across ResolveX.</p>
+        </div>
+
+        <a th:href="@{/admin/dashboard}" class="back-btn">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- SUMMARY -->
+
+    <div class="summary">
+
+        <h3>Matching Activities</h3>
+
+        <h2 th:text="${auditLogPage.totalElements}">0</h2>
+
+    </div>
+
+    <!-- FILTER SECTION -->
+
+    <div class="filter-card">
+
+        <h2>Filter Audit Activities</h2>
+
+        <form th:action="@{/admin/audit-logs}" method="get">
+
+            <div class="filter-grid">
+
+                <!-- USER FILTER -->
+
+                <div class="filter-group">
+
+                    <label for="userName">User Name</label>
+
+                    <input type="text"
+                           id="userName"
+                           name="userName"
+                           placeholder="Search by user name"
+                           th:value="${userName}">
+
+                </div>
+
+                <!-- ROLE FILTER -->
+
+                <div class="filter-group">
+
+                    <label for="userRole">User Role</label>
+
+                    <select id="userRole" name="userRole">
+
+                        <option value="">All Roles</option>
+
+                        <option value="SUPER_ADMIN"
+                                th:selected="${userRole == 'SUPER_ADMIN'}">
+                            Super Admin
+                        </option>
+
+                        <option value="ADMIN"
+                                th:selected="${userRole == 'ADMIN'}">
+                            Admin
+                        </option>
+
+                        <option value="SUPPORT_AGENT"
+                                th:selected="${userRole == 'SUPPORT_AGENT'}">
+                            Support Agent
+                        </option>
+
+                        <option value="EMPLOYEE"
+                                th:selected="${userRole == 'EMPLOYEE'}">
+                            Employee
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- ACTION FILTER -->
+
+                <div class="filter-group">
+
+                    <label for="action">Activity Type</label>
+
+                    <select id="action" name="action">
+
+                        <option value="">All Activities</option>
+
+                        <option value="TICKET_ASSIGNED"
+                                th:selected="${action == 'TICKET_ASSIGNED'}">
+                            Ticket Assigned
+                        </option>
+
+                        <option value="TICKET_REASSIGNED"
+                                th:selected="${action == 'TICKET_REASSIGNED'}">
+                            Ticket Reassigned
+                        </option>
+
+                        <option value="TICKET_STATUS_CHANGED"
+                                th:selected="${action == 'TICKET_STATUS_CHANGED'}">
+                            Ticket Status Changed
+                        </option>
+
+                        <option value="TICKET_CLOSED"
+                                th:selected="${action == 'TICKET_CLOSED'}">
+                            Ticket Closed
+                        </option>
+
+                        <option value="TICKET_REOPENED"
+                                th:selected="${action == 'TICKET_REOPENED'}">
+                            Ticket Reopened
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <!-- START DATE -->
+
+                <div class="filter-group">
+
+                    <label for="startDate">From Date</label>
+
+                    <input type="date"
+                           id="startDate"
+                           name="startDate"
+                           th:value="${startDate}">
+
+                </div>
+
+                <!-- END DATE -->
+
+                <div class="filter-group">
+
+                    <label for="endDate">To Date</label>
+
+                    <input type="date"
+                           id="endDate"
+                           name="endDate"
+                           th:value="${endDate}">
+
+                </div>
+
+            </div>
+
+            <!-- BUTTONS -->
+
+            <div class="filter-actions">
+
+                <button type="submit" class="apply-btn">
+                    Apply Filters
+                </button>
+
+                <a th:href="@{/admin/audit-logs}" class="clear-btn">
+                    Clear Filters
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- AUDIT TABLE -->
+
+    <div class="table-card">
+
+        <h2>Activity History</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Description</th>
+                    <th>Date &amp; Time</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                <tr th:each="log : ${auditLogs}">
+
+                    <td th:text="${log.id}">1</td>
+
+                    <td th:text="${log.userName}">User</td>
+
+                    <td class="role"
+                        th:text="${log.userRole}">
+                        EMPLOYEE
+                    </td>
+
+                    <td>
+
+                        <span class="action"
+                              th:text="${log.action}">
+                            TICKET_REOPENED
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <span th:text="${log.entityType}">TICKET</span>
+
+                        <span th:text="' #' + ${log.entityId}">#1</span>
+
+                    </td>
+
+                    <td class="description"
+                        th:text="${log.description}">
+                        Ticket activity description
+                    </td>
+
+                    <td th:text="${#temporals.format(log.createdAt, 'dd-MM-yyyy HH:mm:ss')}">
+                        17-11-2026 09:35:12
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(auditLogs)}">
+
+                    <td colspan="7" class="empty">
+                        No audit activities match your filters.
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+        <!-- PAGINATION INFORMATION -->
+
+        <div class="pagination-info"
+             th:if="${auditLogPage.totalElements > 0}">
+
+            Showing
+
+            <strong th:text="${auditLogPage.number * auditLogPage.size + 1}">
+                1
+            </strong>
+
+            to
+
+            <strong th:text="${auditLogPage.number * auditLogPage.size + auditLogs.size()}">
+                10
+            </strong>
+
+            of
+
+            <strong th:text="${auditLogPage.totalElements}">
+                100
+            </strong>
+
+            activities
+
+        </div>
+
+        <!-- PAGINATION CONTROLS -->
+
+        <div class="pagination"
+             th:if="${auditLogPage.totalPages > 1}">
+
+            <!-- PREVIOUS -->
+
+            <a class="page-btn"
+               th:classappend="${auditLogPage.first} ? 'disabled'"
+               th:href="@{/admin/audit-logs(
+                    page=${auditLogPage.number - 1},
+                    userName=${userName},
+                    userRole=${userRole},
+                    action=${action},
+                    startDate=${startDate},
+                    endDate=${endDate}
+               )}">
+                Previous
+            </a>
+
+            <!-- PAGE NUMBERS -->
+
+            <a class="page-btn"
+               th:each="i : ${#numbers.sequence(0, auditLogPage.totalPages - 1)}"
+               th:text="${i + 1}"
+               th:classappend="${i == auditLogPage.number} ? 'active'"
+               th:href="@{/admin/audit-logs(
+                    page=${i},
+                    userName=${userName},
+                    userRole=${userRole},
+                    action=${action},
+                    startDate=${startDate},
+                    endDate=${endDate}
+               )}">
+                1
+            </a>
+
+            <!-- NEXT -->
+
+            <a class="page-btn"
+               th:classappend="${auditLogPage.last} ? 'disabled'"
+               th:href="@{/admin/audit-logs(
+                    page=${auditLogPage.number + 1},
+                    userName=${userName},
+                    userRole=${userRole},
+                    action=${action},
+                    startDate=${startDate},
+                    endDate=${endDate}
+               )}">
+                Next
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

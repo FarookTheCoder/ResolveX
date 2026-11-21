@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Admin | ResolveX</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 540px;
+            background: white;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+        }
+
+        .brand {
+            color: #6254d9;
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            color: #20243a;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #7b8195;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .field {
+            margin-bottom: 19px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: bold;
+            color: #34384c;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #dfe2ed;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: #6254d9;
+            box-shadow: 0 0 0 3px rgba(98,84,217,0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #6254d9;
+            color: white;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn:hover {
+            background: #5042c4;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #6254d9;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #fff0f0;
+            color: #c0392b;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .info {
+            background: #f0efff;
+            color: #5145b5;
+            padding: 13px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 22px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="brand">ResolveX</div>
+
+    <h2>Create Administrator</h2>
+
+    <p class="subtitle">
+        Create a new administrator account for your organization.
+    </p>
+
+    <div class="info">
+        This account will receive regular ADMIN privileges.
+        Only the Super Admin can create administrator accounts.
+    </div>
+
+    <div class="error"
+         th:if="${errorMessage}"
+         th:text="${errorMessage}">
+    </div>
+
+    <form th:action="@{/admin/users/create-admin}"
+          th:object="${user}"
+          method="post">
+
+        <div class="field">
+            <label>Full Name</label>
+            <input type="text"
+                   th:field="*{fullName}"
+                   placeholder="Enter full name"
+                   required>
+        </div>
+
+        <div class="field">
+            <label>Email Address</label>
+            <input type="email"
+                   th:field="*{email}"
+                   placeholder="Enter email address"
+                   required>
+        </div>
+
+        <div class="field">
+            <label>Password</label>
+            <input type="password"
+                   th:field="*{password}"
+                   placeholder="Create password"
+                   minlength="8"
+                   required>
+        </div>
+
+        <div class="field">
+            <label>Skills (Optional)</label>
+            <input type="text"
+                   th:field="*{skills}"
+                   placeholder="Example: Java, Spring Boot, SQL">
+        </div>
+
+        <button type="submit" class="btn">
+            Create Admin Account
+        </button>
+
+    </form>
+
+    <a th:href="@{/admin/admins}" class="back">
+        ← Back to Manage Admins
+    </a>
+
+</div>
+
+</body>
+</html>

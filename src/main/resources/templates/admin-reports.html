@@ -1,0 +1,649 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveX | Reports</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20263a;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            background: #171d35;
+            color: white;
+            padding: 28px 18px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: 800;
+            margin: 0 0 38px 12px;
+            letter-spacing: -1px;
+        }
+
+        .brand span {
+            color: #8b9cff;
+        }
+
+        .nav-label {
+            color: #8992b0;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            margin: 24px 12px 12px;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 12px 14px;
+            margin: 5px 0;
+            border-radius: 9px;
+            color: #c6cce0;
+            text-decoration: none;
+            font-size: 13px;
+            transition: .2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #303b68;
+            color: white;
+        }
+
+        .main {
+            flex: 1;
+            padding: 32px 38px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .topbar p {
+            color: #858ca1;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: #4658b8;
+            background: white;
+            padding: 10px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid #e5e8f1;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 21px;
+            border-radius: 13px;
+            border: 1px solid #e9ecf4;
+            box-shadow: 0 4px 15px rgba(30, 40, 80, .035);
+        }
+
+        .stat-card p {
+            color: #858ca1;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 13px;
+        }
+
+        .stat-card h2 {
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .stat-card small {
+            display: block;
+            color: #969db0;
+            font-size: 11px;
+            margin-top: 7px;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .section {
+            background: white;
+            border: 1px solid #e9ecf4;
+            border-radius: 13px;
+            padding: 23px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 15px rgba(30, 40, 80, .035);
+            min-width: 0;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-header h2 {
+            font-size: 16px;
+            font-weight: 750;
+        }
+
+        .section-header span {
+            color: #9299ac;
+            font-size: 11px;
+        }
+
+        .report-row {
+            margin-bottom: 19px;
+        }
+
+        .report-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .report-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .report-info strong {
+            color: #343d55;
+            font-weight: 650;
+        }
+
+        .report-info span {
+            color: #68728a;
+            font-weight: 700;
+        }
+
+        .progress-track {
+            height: 9px;
+            background: #eef0f6;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 20px;
+            background: #6879d9;
+            transition: width .3s;
+        }
+
+        .status-created {
+            background: #8d9bb8;
+        }
+
+        .status-assigned {
+            background: #6479d5;
+        }
+
+        .status-progress {
+            background: #e5a44d;
+        }
+
+        .status-resolved {
+            background: #36a982;
+        }
+
+        .status-closed {
+            background: #3994bb;
+        }
+
+        .status-reopened {
+            background: #b17ad7;
+        }
+
+        .priority-low {
+            background: #48a68b;
+        }
+
+        .priority-medium {
+            background: #e2ae50;
+        }
+
+        .priority-high {
+            background: #e17b51;
+        }
+
+        .priority-critical {
+            background: #d85a68;
+        }
+
+        .category-fill {
+            background: #6879d9;
+        }
+
+        .workload-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .workload-table th {
+            text-align: left;
+            color: #9299ac;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            padding: 13px 12px;
+            border-bottom: 1px solid #edf0f6;
+        }
+
+        .workload-table td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #f0f2f7;
+            font-size: 12px;
+            color: #515a70;
+        }
+
+        .workload-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .agent-name {
+            color: #252c42;
+            font-weight: 650;
+        }
+
+        .agent-status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            background: #e7f7ef;
+            color: #26845d;
+        }
+
+        .agent-status.inactive {
+            background: #fff0ef;
+            color: #c45c59;
+        }
+
+        .workload-count {
+            font-weight: 750;
+            color: #5263c7;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px 10px;
+            color: #939aae;
+            font-size: 13px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .main {
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .layout {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+                padding: 18px;
+            }
+
+            .brand {
+                margin-bottom: 15px;
+            }
+
+            .main {
+                padding: 20px 14px;
+            }
+
+            .stats {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .topbar h1 {
+                font-size: 20px;
+            }
+
+            .section {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">Resolve<span>X</span></div>
+
+        <div class="nav-label">MAIN MENU</div>
+
+        <a th:href="@{/admin/dashboard}" class="nav-link">
+            Dashboard
+        </a>
+
+        <a th:href="@{/admin/tickets}" class="nav-link">
+            All Tickets
+        </a>
+
+        <a th:href="@{/admin/ticket-assignment}" class="nav-link">
+            Ticket Assignment
+        </a>
+
+        <a th:href="@{/admin/reports}" class="nav-link active">
+            Reports
+        </a>
+
+        <div class="nav-label">MANAGEMENT</div>
+
+        <a th:href="@{/admin/employees}" class="nav-link">
+            Manage Employees
+        </a>
+
+        <a th:href="@{/admin/agents}" class="nav-link">
+            Manage Agents
+        </a>
+
+        <a th:href="@{/admin/users}" class="nav-link">
+            Manage Users
+        </a>
+
+        <a th:href="@{/admin/audit-logs}" class="nav-link">
+            Audit Logs
+        </a>
+
+        <a th:if="${isSuperAdmin}"
+           th:href="@{/admin/admins}"
+           class="nav-link">
+            Manage Admins
+        </a>
+
+        <a th:if="${isSuperAdmin}"
+           th:href="@{/admin/users/create-admin}"
+           class="nav-link">
+            Create Admin
+        </a>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <div>
+                <h1>Reports & Analytics</h1>
+                <p>Monitor ticket activity, priorities, categories and support team workload.</p>
+            </div>
+
+            <a th:href="@{/admin/dashboard}" class="back-btn">
+                Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Summary Cards -->
+
+        <div class="stats">
+
+            <div class="stat-card">
+                <p>Total Tickets</p>
+                <h2 th:text="${totalTickets}">0</h2>
+                <small>All registered tickets</small>
+            </div>
+
+            <div class="stat-card">
+                <p>Resolved Tickets</p>
+                <h2 th:text="${resolvedTickets}">0</h2>
+                <small>Resolved and closed tickets</small>
+            </div>
+
+            <div class="stat-card">
+                <p>Unresolved Tickets</p>
+                <h2 th:text="${unresolvedTickets}">0</h2>
+                <small>Tickets requiring attention</small>
+            </div>
+
+            <div class="stat-card">
+                <p>In Progress</p>
+                <h2 th:text="${inProgressTickets}">0</h2>
+                <small>Currently being handled</small>
+            </div>
+
+        </div>
+
+        <div class="report-grid">
+
+            <!-- Ticket Status -->
+
+            <section class="section">
+
+                <div class="section-header">
+                    <h2>Tickets by Status</h2>
+                    <span>Current distribution</span>
+                </div>
+
+                <div th:each="entry : ${statusCounts}" class="report-row">
+
+                    <div class="report-info">
+                        <strong th:text="${entry.key}">CREATED</strong>
+                        <span th:text="${entry.value}">0</span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill"
+                             th:classappend="${entry.key.name() == 'CREATED' ? ' status-created' :
+                                              entry.key.name() == 'ASSIGNED' ? ' status-assigned' :
+                                              entry.key.name() == 'IN_PROGRESS' ? ' status-progress' :
+                                              entry.key.name() == 'RESOLVED' ? ' status-resolved' :
+                                              entry.key.name() == 'CLOSED' ? ' status-closed' :
+                                              ' status-reopened'}"
+                             th:style="'width:' + (${totalTickets > 0 ? entry.value * 100.0 / totalTickets : 0}) + '%'">
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Ticket Priority -->
+
+            <section class="section">
+
+                <div class="section-header">
+                    <h2>Tickets by Priority</h2>
+                    <span>Priority distribution</span>
+                </div>
+
+                <div th:each="entry : ${priorityCounts}" class="report-row">
+
+                    <div class="report-info">
+                        <strong th:text="${entry.key}">HIGH</strong>
+                        <span th:text="${entry.value}">0</span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill"
+                             th:classappend="${entry.key.name() == 'LOW' ? ' priority-low' :
+                                              entry.key.name() == 'MEDIUM' ? ' priority-medium' :
+                                              entry.key.name() == 'HIGH' ? ' priority-high' :
+                                              ' priority-critical'}"
+                             th:style="'width:' + (${totalTickets > 0 ? entry.value * 100.0 / totalTickets : 0}) + '%'">
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Ticket Category -->
+
+            <section class="section">
+
+                <div class="section-header">
+                    <h2>Tickets by Category</h2>
+                    <span>Category distribution</span>
+                </div>
+
+                <div th:each="entry : ${categoryCounts}" class="report-row">
+
+                    <div class="report-info">
+                        <strong th:text="${entry.key}">NETWORK</strong>
+                        <span th:text="${entry.value}">0</span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill category-fill"
+                             th:style="'width:' + (${totalTickets > 0 ? entry.value * 100.0 / totalTickets : 0}) + '%'">
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Support Agent Workload -->
+
+            <section class="section">
+
+                <div class="section-header">
+                    <h2>Support Agent Workload</h2>
+                    <span>Assigned ticket count</span>
+                </div>
+
+                <div class="table-wrap"
+                     th:if="${!agentWorkloads.isEmpty()}">
+
+                    <table class="workload-table">
+
+                        <thead>
+                        <tr>
+                            <th>Agent</th>
+                            <th>Email</th>
+                            <th>Tickets</th>
+                            <th>Account</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="agent : ${agentWorkloads}">
+
+                            <td class="agent-name"
+                                th:text="${agent.agentName}">
+                                Agent Name
+                            </td>
+
+                            <td th:text="${agent.agentEmail}">
+                                agent@email.com
+                            </td>
+
+                            <td class="workload-count"
+                                th:text="${agent.assignedCount}">
+                                0
+                            </td>
+
+                            <td>
+                                <span class="agent-status"
+                                      th:classappend="${!agent.active ? ' inactive' : ''}"
+                                      th:text="${agent.active ? 'ACTIVE' : 'INACTIVE'}">
+                                    ACTIVE
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="empty"
+                     th:if="${agentWorkloads.isEmpty()}">
+                    No Support Agents found.
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

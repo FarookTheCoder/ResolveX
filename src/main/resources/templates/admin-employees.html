@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ResolveX | Manage Employees</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20243a;
+            padding: 35px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            color: #5145d9;
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+        }
+
+        .back-btn {
+            background: #5145d9;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .back-btn:hover {
+            background: #4035bd;
+        }
+
+        .stats {
+            display: flex;
+            gap: 18px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 190px;
+            flex: 1;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .stat-card h3 {
+            font-size: 25px;
+            color: #5145d9;
+            margin-top: 8px;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #171b35;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .status {
+            font-weight: 600;
+        }
+
+        .active {
+            color: #16834a;
+        }
+
+        .inactive {
+            color: #d33b3b;
+        }
+
+        .view-btn {
+            background: #5145d9;
+            color: white;
+            padding: 8px 13px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+        .view-btn:hover {
+            background: #4035bd;
+        }
+
+        .action-btn {
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .deactivate-btn {
+            background: #dc3545;
+        }
+
+        .activate-btn {
+            background: #198754;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 18px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .back-btn {
+                display: inline-block;
+            }
+
+            .stat-card {
+                min-width: 100%;
+            }
+
+            .table-container {
+                padding: 12px;
+            }
+
+            th, td {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+
+        <div>
+            <div class="brand">ResolveX</div>
+
+            <h2>Manage Employees</h2>
+
+            <p class="subtitle">
+                View and manage registered employee accounts.
+            </p>
+        </div>
+
+        <a th:href="@{/admin/dashboard}" class="back-btn">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- Employee Statistics -->
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>Total Employees</p>
+            <h3 th:text="${#lists.size(employees)}">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>Active Employees</p>
+            <h3 th:text="${#lists.size(employees.?[active])}">0</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>Inactive Employees</p>
+            <h3 th:text="${#lists.size(employees.?[!active])}">0</h3>
+        </div>
+
+    </div>
+
+    <!-- Employee Table -->
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Skills</th>
+                    <th>Account Status</th>
+                    <th>View</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="employee : ${employees}">
+
+                    <td th:text="${employee.id}"></td>
+
+                    <td th:text="${employee.fullName}"></td>
+
+                    <td th:text="${employee.email}"></td>
+
+                    <td th:text="${#strings.isEmpty(employee.skills) ? 'Not provided' : employee.skills}">
+                    </td>
+
+                    <td>
+                        <span th:if="${employee.active}"
+                              class="status active">
+                            Active
+                        </span>
+
+                        <span th:unless="${employee.active}"
+                              class="status inactive">
+                            Inactive
+                        </span>
+                    </td>
+
+                    <td>
+                        <a th:href="@{/admin/users/{id}(id=${employee.id},returnUrl='/admin/employees')}"
+                           class="view-btn">
+                            View Details
+                        </a>
+                    </td>
+
+                    <td>
+
+                        <!-- Deactivate Employee -->
+                        <form th:if="${employee.active}"
+                              th:action="@{/admin/employees/{id}/status(id=${employee.id})}"
+                              method="post"
+                              onsubmit="return confirm('Are you sure you want to deactivate this employee?');">
+
+                            <input type="hidden"
+                                   name="active"
+                                   value="false">
+
+                            <button type="submit"
+                                    class="action-btn deactivate-btn">
+                                Deactivate
+                            </button>
+
+                        </form>
+
+                        <!-- Reactivate Employee -->
+                        <form th:unless="${employee.active}"
+                              th:action="@{/admin/employees/{id}/status(id=${employee.id})}"
+                              method="post"
+                              onsubmit="return confirm('Are you sure you want to reactivate this employee?');">
+
+                            <input type="hidden"
+                                   name="active"
+                                   value="true">
+
+                            <button type="submit"
+                                    class="action-btn activate-btn">
+                                Reactivate
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(employees)}">
+
+                    <td colspan="7" class="empty">
+                        No employees registered.
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>
+```

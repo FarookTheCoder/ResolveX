@@ -1,0 +1,560 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ResolveX | My Ticket History</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20243a;
+        }
+
+        .navbar {
+            background: #171b35;
+            padding: 20px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .brand {
+            font-size: 25px;
+            font-weight: 700;
+            color: #a69cff;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            background: #5145d9;
+            padding: 10px 18px;
+            border-radius: 8px;
+        }
+
+        .navbar a:hover {
+            background: #4035b5;
+        }
+
+        .container {
+            padding: 35px;
+        }
+
+        .heading {
+            margin-bottom: 25px;
+        }
+
+        .heading h1 {
+            font-size: 28px;
+        }
+
+        .heading p {
+            color: #777;
+            margin-top: 8px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(150px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border-radius: 13px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            border-left: 4px solid #5145d9;
+        }
+
+        .stat-card p {
+            color: #777;
+            font-size: 13px;
+        }
+
+        .stat-card h2 {
+            font-size: 30px;
+            margin-top: 12px;
+        }
+
+        .stat-card:nth-child(2) {
+            border-color: #16a34a;
+        }
+
+        .stat-card:nth-child(3) {
+            border-color: #2684e8;
+        }
+
+        .stat-card:nth-child(4) {
+            border-color: #7566e8;
+        }
+
+        .stat-card:nth-child(5) {
+            border-color: #e65173;
+        }
+
+        .ticket-container {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            overflow-x: auto;
+        }
+
+        .table-heading {
+            margin-bottom: 20px;
+            font-size: 19px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1350px;
+        }
+
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            white-space: nowrap;
+        }
+
+        th {
+            color: #777;
+            font-size: 12px;
+            text-transform: uppercase;
+            background: #f8f8fc;
+        }
+
+        td {
+            font-size: 13px;
+        }
+
+        tbody tr:hover {
+            background: #fafaff;
+        }
+
+        .ticket-title {
+            font-weight: 600;
+            color: #20243a;
+        }
+
+        .priority, .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .LOW {
+            background: #e5f5e9;
+            color: #248344;
+        }
+
+        .MEDIUM {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .HIGH {
+            background: #ffe5d0;
+            color: #c45b12;
+        }
+
+        .CRITICAL {
+            background: #f8d7da;
+            color: #b02a37;
+        }
+
+        .CREATED, .ASSIGNED {
+            background: #e0e7ff;
+            color: #4338ca;
+        }
+
+        .IN_PROGRESS {
+            background: #cff4fc;
+            color: #087990;
+        }
+
+        .RESOLVED, .CLOSED {
+            background: #d1e7dd;
+            color: #146c43;
+        }
+
+        .REOPENED {
+            background: #fce4ec;
+            color: #ad1457;
+        }
+
+        .resolution-note {
+            white-space: normal;
+            min-width: 190px;
+            max-width: 260px;
+            line-height: 1.5;
+            color: #555b70;
+        }
+
+        .resolved-date {
+            white-space: nowrap;
+            color: #555b70;
+        }
+
+        .not-available {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reopen-btn {
+            background: #e65173;
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .reopen-btn:hover {
+            background: #c93659;
+        }
+
+        .history-btn {
+            display: inline-block;
+            background: #5145d9;
+            color: white;
+            text-decoration: none;
+            padding: 9px 14px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .history-btn:hover {
+            background: #4035b5;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 45px 20px;
+            color: #777;
+        }
+
+        .empty h3 {
+            color: #20243a;
+            margin-bottom: 10px;
+        }
+
+        .create-btn {
+            display: inline-block;
+            margin-top: 18px;
+            padding: 11px 20px;
+            background: #5145d9;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .create-btn:hover {
+            background: #4035b5;
+        }
+
+        .alert {
+            padding: 15px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: #d1e7dd;
+            color: #146c43;
+            border: 1px solid #a3cfbb;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #b02a37;
+            border: 1px solid #f1aeb5;
+        }
+
+        @media(max-width: 1100px) {
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media(max-width: 650px) {
+            .container {
+                padding: 18px;
+            }
+
+            .navbar {
+                padding: 18px;
+            }
+
+            .heading h1 {
+                font-size: 23px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .ticket-container {
+                padding: 16px;
+            }
+        }
+
+        @media(max-width: 400px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">ResolveX</div>
+
+        <a th:href="@{/employee/dashboard}">
+            Dashboard
+        </a>
+    </nav>
+
+    <div class="container">
+
+        <div class="heading">
+            <h1>My Ticket History</h1>
+
+            <p>
+                Track your IT support requests, resolution details
+                and ticket status.
+            </p>
+        </div>
+
+        <!-- Statistics -->
+        <section class="stats">
+
+            <div class="stat-card">
+                <p>Total Tickets Raised</p>
+                <h2 th:text="${totalTickets}">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Currently Resolved</p>
+                <h2 th:text="${resolvedTickets}">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Closed Tickets</p>
+                <h2 th:text="${closedTickets}">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>In Progress</p>
+                <h2 th:text="${inProgressTickets}">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Reopened Tickets</p>
+                <h2 th:text="${reopenedTickets}">0</h2>
+            </div>
+
+        </section>
+
+        <!-- Ticket Container -->
+        <div class="ticket-container">
+
+            <h2 class="table-heading">
+                Your Support Ticket Records
+            </h2>
+
+            <div th:if="${successMessage}"
+                 class="alert alert-success">
+
+                <strong>Success!</strong>
+                <span th:text="${successMessage}"></span>
+
+            </div>
+
+            <div th:if="${errorMessage}"
+                 class="alert alert-danger">
+
+                <strong>Unable to process request!</strong>
+                <span th:text="${errorMessage}"></span>
+
+            </div>
+
+            <!-- Empty State -->
+            <div th:if="${#lists.isEmpty(tickets)}"
+                 class="empty">
+
+                <h3>No Tickets Found</h3>
+
+                <p>
+                    You haven't submitted any support tickets yet.
+                </p>
+
+                <a th:href="@{/employee/tickets/new}"
+                   class="create-btn">
+                    Create Your First Ticket
+                </a>
+
+            </div>
+
+            <!-- Tickets Table -->
+            <table th:unless="${#lists.isEmpty(tickets)}">
+
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Current Status</th>
+                        <th>Created Date</th>
+                        <th>Resolution Note</th>
+                        <th>Resolved Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr th:each="ticket : ${tickets}"
+                        th:onclick="|window.location.href='@{/employee/tickets/{id}(id=${ticket.id})}'|"
+                        style="cursor:pointer;">
+
+                        <td th:text="${ticket.id}">1</td>
+
+                        <td>
+                            <span class="ticket-title"
+                                  th:text="${ticket.title}">
+                                Laptop Issue
+                            </span>
+                        </td>
+
+                        <td th:text="${ticket.category}">
+                            NETWORK
+                        </td>
+
+                        <td>
+                            <span class="priority"
+                                  th:classappend="${ticket.priority}"
+                                  th:text="${ticket.priority}">
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="status"
+                                  th:classappend="${ticket.status}"
+                                  th:text="${ticket.status}">
+                            </span>
+                        </td>
+
+                        <td th:text="${ticket.createdAt != null
+                            ? #temporals.format(ticket.createdAt, 'dd-MM-yyyy HH:mm')
+                            : 'Not available'}">
+                        </td>
+
+                        <!-- Resolution Note -->
+                        <td>
+
+                            <div class="resolution-note"
+                                 th:if="${(ticket.status.name() == 'RESOLVED'
+                                 or ticket.status.name() == 'CLOSED')
+                                 and ticket.resolutionNote != null
+                                 and !#strings.isEmpty(ticket.resolutionNote)}"
+                                 th:text="${ticket.resolutionNote}">
+                            </div>
+
+                            <span class="not-available"
+                                  th:unless="${(ticket.status.name() == 'RESOLVED'
+                                  or ticket.status.name() == 'CLOSED')
+                                  and ticket.resolutionNote != null
+                                  and !#strings.isEmpty(ticket.resolutionNote)}">
+                                Not resolved yet
+                            </span>
+
+                        </td>
+
+                        <!-- Resolved Date -->
+                        <td>
+
+                            <span class="resolved-date"
+                                  th:if="${ticket.resolvedAt != null}"
+                                  th:text="${#temporals.format(ticket.resolvedAt, 'dd-MM-yyyy HH:mm')}">
+                            </span>
+
+                            <span class="not-available"
+                                  th:if="${ticket.resolvedAt == null}">
+                                Not available
+                            </span>
+
+                        </td>
+
+                        <!-- Actions -->
+                        <td>
+
+                            <div class="action-buttons"
+                                 onclick="event.stopPropagation();">
+
+                                <!-- View History -->
+                                <a th:href="@{/employee/tickets/{id}/history(id=${ticket.id})}"
+                                   class="history-btn">
+
+                                    View History
+
+                                </a>
+
+                                <!-- Reopen Ticket -->
+                                <form th:if="${ticket.status.name() == 'CLOSED'}"
+                                      th:action="@{/employee/tickets/{id}/reopen(id=${ticket.id})}"
+                                      method="post">
+
+                                    <button type="submit"
+                                            class="reopen-btn">
+                                        Reopen Ticket
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,236 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ResolveX | Manage Tickets</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #20243a;
+            padding: 35px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .brand {
+            color: #5145d9;
+            font-size: 25px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #777;
+        }
+
+        .back-btn {
+            background: #5145d9;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th, td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #171b35;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        select {
+            padding: 9px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-right: 5px;
+        }
+
+        button {
+            background: #5145d9;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        button:hover {
+            background: #4035bd;
+        }
+
+        .conversation-btn {
+            display: inline-block;
+            background: #16856b;
+            color: white;
+            padding: 10px 13px;
+            border-radius: 6px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .conversation-btn:hover {
+            background: #116b56;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .table-container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+
+        <div>
+            <div class="brand">ResolveX</div>
+            <h2>Manage Support Tickets</h2>
+            <p class="subtitle">
+                View, assign and monitor employee support requests.
+            </p>
+        </div>
+
+        <a th:href="@{/admin/dashboard}" class="back-btn">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Assign Support Agent</th>
+                    <th>Conversation</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="ticket : ${tickets}">
+
+                    <td th:text="${ticket.id}"></td>
+
+                    <td th:text="${ticket.title}"></td>
+
+                    <td th:text="${ticket.category}"></td>
+
+                    <td th:text="${ticket.priority}"></td>
+
+                    <td th:text="${ticket.status}"></td>
+
+                    <td>
+                        <form th:action="@{/admin/tickets/{id}/assign(id=${ticket.id})}"
+                              method="post">
+
+                            <select name="agentId" required>
+                                <option value="">Select Agent</option>
+
+                                <option th:each="agent : ${agents}"
+                                        th:value="${agent.id}"
+                                        th:text="${agent.fullName}"
+                                        th:selected="${ticket.assignedAgentId == agent.id}">
+                                </option>
+                            </select>
+
+                            <button type="submit">Assign</button>
+
+                        </form>
+                    </td>
+
+                    <td>
+                        <a th:href="@{/admin/tickets/{id}/comments(id=${ticket.id})}"
+                           class="conversation-btn">
+                            View Conversation
+                        </a>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(tickets)}">
+                    <td colspan="7" class="empty">
+                        No tickets available.
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>
