@@ -8,6 +8,10 @@
 
     <title>ResolveX | Employee Dashboard</title>
 
+    <!-- Spring Security CSRF -->
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
     <style>
         * {
             margin: 0;
@@ -87,7 +91,7 @@
             gap: 18px;
         }
 
-        /* Notification Bell */
+        /* Notification */
         .notification-link {
             position: relative;
             display: flex;
@@ -126,7 +130,7 @@
             border: 2px solid #f4f6fb;
         }
 
-        /* My Profile Link */
+        /* Profile */
         .profile-link {
             display: flex;
             align-items: center;
@@ -244,7 +248,7 @@
             background: #bb2d3b;
         }
 
-        /* Responsive Design */
+        /* Responsive Dashboard */
         @media(max-width: 900px) {
             .cards {
                 grid-template-columns: repeat(2, 1fr);
@@ -277,6 +281,217 @@
                 flex-wrap: wrap;
             }
         }
+
+        /* =================================
+           RESOLVEX AI CHATBOT
+        ================================= */
+
+        .chatbot-launcher {
+            position: fixed;
+            right: 26px;
+            bottom: 26px;
+            z-index: 10000;
+            width: 62px;
+            height: 62px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6255e7, #4035b8);
+            color: white;
+            font-size: 27px;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(48,42,130,0.32);
+            transition: 0.2s;
+        }
+
+        .chatbot-launcher:hover {
+            transform: translateY(-3px);
+        }
+
+        /* Chat Window */
+        .chatbot-panel {
+            position: fixed;
+            right: 26px;
+            bottom: 102px;
+            z-index: 10000;
+            width: 380px;
+            max-width: calc(100vw - 32px);
+            height: 540px;
+            max-height: calc(100vh - 130px);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            background: white;
+            border: 1px solid #e6e7f0;
+            border-radius: 18px;
+            box-shadow: 0 18px 55px rgba(22,27,53,0.22);
+        }
+
+        .chatbot-panel.open {
+            display: flex;
+        }
+
+        /* Chat Header */
+        .chatbot-header {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 17px 19px;
+            color: white;
+            background: linear-gradient(135deg, #5145d9, #29265f);
+        }
+
+        .chatbot-heading {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .chatbot-heading strong {
+            font-size: 16px;
+        }
+
+        .chatbot-heading span {
+            color: #e2dfff;
+            font-size: 12px;
+        }
+
+        .chatbot-close {
+            border: none;
+            background: transparent;
+            color: white;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        /* Scrollable Messages */
+        .chatbot-messages {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 17px 14px;
+            background: #f7f8fc;
+            scroll-behavior: smooth;
+        }
+
+        .chat-message {
+            max-width: 90%;
+            margin-bottom: 13px;
+            padding: 11px 13px;
+            border-radius: 13px;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .chat-message.bot {
+            margin-right: auto;
+            color: #30334a;
+            background: white;
+            border: 1px solid #e8e9f1;
+            border-top-left-radius: 4px;
+        }
+
+        .chat-message.user {
+            margin-left: auto;
+            color: white;
+            background: #5145d9;
+            border-top-right-radius: 4px;
+            white-space: pre-wrap;
+        }
+
+        .chat-message h3,
+        .chat-message h4 {
+            margin: 9px 0 5px;
+            color: #29265f;
+            font-size: 14px;
+        }
+
+        .chat-message p {
+            margin: 5px 0;
+        }
+
+        .chat-message ul,
+        .chat-message ol {
+            margin: 5px 0 7px 19px;
+        }
+
+        .chat-message li {
+            margin: 3px 0;
+        }
+
+        .chat-message strong {
+            font-weight: 700;
+        }
+
+        .chatbot-typing {
+            color: #777b91;
+            font-size: 12px;
+            font-style: italic;
+            margin: 0 0 10px 4px;
+        }
+
+        /* Fixed Input Area */
+        .chatbot-input-area {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: flex-end;
+            gap: 9px;
+            padding: 12px;
+            background: white;
+            border-top: 1px solid #ececf3;
+        }
+
+        .chatbot-input {
+            flex: 1;
+            min-width: 0;
+            max-height: 90px;
+            resize: none;
+            padding: 11px 12px;
+            border: 1px solid #dfe1eb;
+            border-radius: 11px;
+            outline: none;
+            font: inherit;
+            font-size: 13px;
+        }
+
+        .chatbot-input:focus {
+            border-color: #5145d9;
+            box-shadow: 0 0 0 3px rgba(81,69,217,0.09);
+        }
+
+        .chatbot-send {
+            flex: 0 0 auto;
+            width: 42px;
+            height: 42px;
+            border: none;
+            border-radius: 11px;
+            color: white;
+            background: #5145d9;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .chatbot-send:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        @media(max-width: 480px) {
+            .chatbot-launcher {
+                right: 17px;
+                bottom: 17px;
+            }
+
+            .chatbot-panel {
+                right: 12px;
+                bottom: 90px;
+                width: calc(100vw - 24px);
+                height: min(540px, calc(100vh - 110px));
+                max-height: calc(100vh - 110px);
+            }
+        }
+
     </style>
 </head>
 
@@ -365,19 +580,16 @@
 
             <div class="card">
                 <p>Total Tickets</p>
-
                 <h2 th:text="${totalTickets}">0</h2>
             </div>
 
             <div class="card">
                 <p>Open Tickets</p>
-
                 <h2 th:text="${activeTickets}">0</h2>
             </div>
 
             <div class="card">
                 <p>Resolved Tickets</p>
-
                 <h2 th:text="${resolvedTickets}">0</h2>
             </div>
 
@@ -397,9 +609,7 @@
 
                 <a th:href="@{/employee/tickets/new}"
                    class="action-btn">
-
                     Create Ticket
-
                 </a>
 
             </div>
@@ -415,9 +625,7 @@
 
                 <a th:href="@{/employee/tickets}"
                    class="action-btn">
-
                     View Tickets
-
                 </a>
 
             </div>
@@ -426,5 +634,417 @@
 
     </main>
 
+
+    <!-- =================================
+         RESOLVEX AI CHATBOT HTML
+    ================================== -->
+
+    <section class="chatbot-panel"
+             id="chatbotPanel"
+             aria-label="ResolveX AI support chat">
+
+        <div class="chatbot-header">
+
+            <div class="chatbot-heading">
+                <strong>ResolveX AI Assistant</strong>
+                <span>IT support, whenever you need it</span>
+            </div>
+
+            <button type="button"
+                    class="chatbot-close"
+                    id="chatbotClose"
+                    aria-label="Close chatbot">
+                &times;
+            </button>
+
+        </div>
+
+        <!-- Conversation Area -->
+        <div class="chatbot-messages"
+             id="chatbotMessages"
+             aria-live="polite">
+
+            <div class="chat-message bot">
+                Hi! I'm your ResolveX AI assistant.
+                Describe your IT issue, and I'll guide you
+                through some troubleshooting steps.
+            </div>
+
+        </div>
+
+        <!-- Message Input -->
+        <div class="chatbot-input-area">
+
+            <textarea class="chatbot-input"
+                      id="chatbotInput"
+                      rows="1"
+                      maxlength="2000"
+                      placeholder="Describe your IT issue..."
+                      aria-label="Type your message"></textarea>
+
+            <button type="button"
+                    class="chatbot-send"
+                    id="chatbotSend"
+                    aria-label="Send message">
+                &#10148;
+            </button>
+
+        </div>
+
+    </section>
+
+    <!-- Floating Chatbot Button -->
+    <button type="button"
+            class="chatbot-launcher"
+            id="chatbotLauncher"
+            aria-label="Open ResolveX AI assistant"
+            title="Chat with ResolveX AI">
+
+        &#128172;
+
+    </button>
+
+
+    <!-- =================================
+         RESOLVEX AI CHATBOT JAVASCRIPT
+    ================================== -->
+
+    <script>
+
+        (() => {
+
+            const panel =
+                document.getElementById("chatbotPanel");
+
+            const launcher =
+                document.getElementById("chatbotLauncher");
+
+            const closeButton =
+                document.getElementById("chatbotClose");
+
+            const messages =
+                document.getElementById("chatbotMessages");
+
+            const input =
+                document.getElementById("chatbotInput");
+
+            const sendButton =
+                document.getElementById("chatbotSend");
+
+
+            // Spring Security CSRF details
+            const csrfToken =
+                document.querySelector('meta[name="_csrf"]')?.content;
+
+            const csrfHeader =
+                document.querySelector('meta[name="_csrf_header"]')?.content
+                || "X-CSRF-TOKEN";
+
+
+            // Open chatbot
+            launcher.addEventListener("click", () => {
+
+                panel.classList.add("open");
+
+                input.focus();
+
+            });
+
+
+            // Close chatbot
+            closeButton.addEventListener("click", () => {
+
+                panel.classList.remove("open");
+
+            });
+
+
+            // Add chat message
+            function addMessage(content, sender, isHtml = false) {
+
+                const message = document.createElement("div");
+
+                message.className = `chat-message ${sender}`;
+
+                if (isHtml) {
+
+                    message.innerHTML = content;
+
+                } else {
+
+                    message.textContent = content;
+
+                }
+
+                messages.appendChild(message);
+
+                messages.scrollTop = messages.scrollHeight;
+
+                return message;
+
+            }
+
+
+            // Escape HTML for safe AI response formatting
+            function escapeHtml(value) {
+
+                return value.replace(/[&<>"']/g, character => ({
+
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+
+                })[character]);
+
+            }
+
+
+            // Format AI Markdown response
+            function formatAiResponse(rawText) {
+
+                const escaped = escapeHtml(rawText || "");
+
+                const lines = escaped
+                    .replace(/\r/g, "")
+                    .split("\n");
+
+                const output = [];
+
+                let listType = null;
+
+
+                function closeList() {
+
+                    if (listType) {
+
+                        output.push(`</${listType}>`);
+
+                        listType = null;
+
+                    }
+
+                }
+
+
+                for (const originalLine of lines) {
+
+                    const line = originalLine.trim();
+
+                    if (!line) {
+
+                        closeList();
+
+                        continue;
+
+                    }
+
+                    const heading =
+                        line.match(/^(#{1,4})\s+(.+)$/);
+
+                    const bullet =
+                        line.match(/^[-*]\s+(.+)$/);
+
+                    const numbered =
+                        line.match(/^\d+[.)]\s+(.+)$/);
+
+
+                    if (heading) {
+
+                        closeList();
+
+                        const level =
+                            Math.min(heading[1].length + 1, 4);
+
+                        output.push(
+                            `<h${level}>${heading[2]}</h${level}>`
+                        );
+
+                    } else if (bullet || numbered) {
+
+                        const nextType = bullet ? "ul" : "ol";
+
+                        if (listType !== nextType) {
+
+                            closeList();
+
+                            listType = nextType;
+
+                            output.push(`<${listType}>`);
+
+                        }
+
+                        output.push(
+                            `<li>${(bullet || numbered)[1]}</li>`
+                        );
+
+                    } else {
+
+                        closeList();
+
+                        output.push(`<p>${line}</p>`);
+
+                    }
+
+                }
+
+                closeList();
+
+
+                return output.join("")
+
+                    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+
+                    .replace(/\*(.+?)\*/g, "<strong>$1</strong>")
+
+                    .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+            }
+
+
+            // Send employee message to AI API
+            async function sendMessage() {
+
+                const messageText = input.value.trim();
+
+                if (!messageText || sendButton.disabled) {
+
+                    return;
+
+                }
+
+
+                addMessage(messageText, "user");
+
+                input.value = "";
+
+                sendButton.disabled = true;
+
+
+                // Loading indicator
+                const typing = document.createElement("div");
+
+                typing.className = "chatbot-typing";
+
+                typing.textContent = "ResolveX AI is thinking...";
+
+                messages.appendChild(typing);
+
+                messages.scrollTop = messages.scrollHeight;
+
+
+                try {
+
+                    const headers = {
+
+                        "Content-Type": "application/json"
+
+                    };
+
+
+                    // Attach CSRF token
+                    if (csrfToken) {
+
+                        headers[csrfHeader] = csrfToken;
+
+                    }
+
+
+                    const response = await fetch("/api/ai/chat", {
+
+                        method: "POST",
+
+                        headers: headers,
+
+                        credentials: "same-origin",
+
+                        body: JSON.stringify({
+
+                            message: messageText
+
+                        })
+
+                    });
+
+
+                    const result =
+                        await response.json().catch(() => ({}));
+
+
+                    typing.remove();
+
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            result.error ||
+                            result.message ||
+                            `Request failed (${response.status})`
+                        );
+
+                    }
+
+
+                    // Display formatted AI response
+                    addMessage(
+
+                        formatAiResponse(
+                            result.response ||
+                            "I couldn't generate a response. Please try again."
+                        ),
+
+                        "bot",
+
+                        true
+
+                    );
+
+
+                } catch (error) {
+
+                    typing.remove();
+
+                    addMessage(
+
+                        `Sorry, I couldn't reach the AI assistant. ${error.message} Please try again or create a support ticket.`,
+
+                        "bot"
+
+                    );
+
+                } finally {
+
+                    sendButton.disabled = false;
+
+                    input.focus();
+
+                }
+
+            }
+
+
+            // Send button click
+            sendButton.addEventListener("click", sendMessage);
+
+
+            // Enter to send, Shift + Enter for a new line
+            input.addEventListener("keydown", event => {
+
+                if (event.key === "Enter" && !event.shiftKey) {
+
+                    event.preventDefault();
+
+                    sendMessage();
+
+                }
+
+            });
+
+        })();
+
+    </script>
+
 </body>
+
 </html>

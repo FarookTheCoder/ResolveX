@@ -42,10 +42,16 @@ public class SecurityConfig {
                 .requestMatchers("/admin/**")
                 .hasAnyRole("ADMIN", "SUPER_ADMIN")
 
+                // SUPPORT_AGENT access
                 .requestMatchers("/agent/**")
                 .hasRole("SUPPORT_AGENT")
 
+                // EMPLOYEE dashboard access
                 .requestMatchers("/employee/**")
+                .hasRole("EMPLOYEE")
+
+                // AI chatbot access only for EMPLOYEE
+                .requestMatchers("/api/ai/**")
                 .hasRole("EMPLOYEE")
 
                 .anyRequest().authenticated()
