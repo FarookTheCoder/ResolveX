@@ -1,6 +1,6 @@
-
 package com.supporthub.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -43,4 +43,18 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     long countByStatus(TicketStatus status);
 
     long countByStatusIn(List<TicketStatus> statuses);
+
+    // SLA response breach queries
+    List<Ticket> findByFirstResponseAtIsNullAndResponseDueAtBefore(
+            LocalDateTime currentTime);
+
+    // SLA resolution breach queries
+    List<Ticket> findByResolvedAtIsNullAndResolutionDueAtBefore(
+            LocalDateTime currentTime);
+
+    // Unresolved escalated tickets, newest escalation first
+    List<Ticket> findByEscalatedTrueAndResolvedAtIsNullOrderByEscalatedAtDesc();
+
+    // Count unresolved escalated tickets
+    long countByEscalatedTrueAndResolvedAtIsNull();
 }

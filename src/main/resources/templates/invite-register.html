@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveX | Complete Registration</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            background: linear-gradient(135deg, #eef0ff, #f7f8fc);
+            color: #20243a;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 460px;
+            background: white;
+            padding: 38px;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(30, 35, 80, 0.10);
+        }
+
+        .brand {
+            text-align: center;
+            color: #5145d9;
+            font-size: 27px;
+            font-weight: 750;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d9dbea;
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: #5145d9;
+            box-shadow: 0 0 0 3px rgba(81, 69, 217, 0.10);
+        }
+
+        input[readonly] {
+            background: #f5f6fb;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        .role-display {
+            padding: 12px;
+            background: #f5f6fb;
+            border: 1px solid #d9dbea;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #5145d9;
+            font-weight: 600;
+        }
+
+        .register-btn {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            background: #5145d9;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .register-btn:hover {
+            background: #4035bd;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #ffe5e5;
+            color: #b42318;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 13px;
+            color: #777;
+        }
+
+        .footer a {
+            color: #5145d9;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="brand">ResolveX</div>
+
+    <h2>Complete Your Registration</h2>
+
+    <p class="subtitle">
+        You've been invited to join ResolveX.
+        Create your account to get started.
+    </p>
+
+    <div th:if="${errorMessage}"
+         class="message error"
+         th:text="${errorMessage}">
+    </div>
+
+    <form th:action="@{/invite/{token}/complete(token=${token})}"
+          method="post">
+
+        <div class="field">
+            <label>Email Address</label>
+            <input type="email"
+                   th:value="${invitation.email}"
+                   readonly>
+        </div>
+
+        <div class="field">
+            <label>Assigned Role</label>
+            <div class="role-display"
+                 th:text="${#strings.replace(invitation.role.name(), '_', ' ')}">
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="fullName">Full Name</label>
+            <input type="text"
+                   id="fullName"
+                   name="fullName"
+                   placeholder="Enter your full name"
+                   maxlength="100"
+                   required>
+        </div>
+
+        <div class="field">
+            <label for="password">Create Password</label>
+            <input type="password"
+                   id="password"
+                   name="password"
+                   placeholder="Minimum 8 characters"
+                   minlength="8"
+                   maxlength="72"
+                   autocomplete="new-password"
+                   required>
+        </div>
+
+        <button type="submit" class="register-btn">
+            Create Account
+        </button>
+
+    </form>
+
+    <div class="footer">
+        Already have an account?
+        <a th:href="@{/login}">Login</a>
+    </div>
+
+</div>
+
+</body>
+</html>

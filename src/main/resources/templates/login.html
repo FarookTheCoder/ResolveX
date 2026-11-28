@@ -147,19 +147,6 @@
             color: #15803d;
         }
 
-        .footer {
-            text-align: center;
-            margin-top: 25px;
-            font-size: 14px;
-            color: #666;
-        }
-
-        .footer a {
-            color: #5145d9;
-            text-decoration: none;
-            font-weight: 600;
-        }
-
         @media(max-width: 700px) {
             .container {
                 grid-template-columns: 1fr;
@@ -247,9 +234,11 @@
             </div>
 
             <div class="forgot-password">
+
                 <a th:href="@{/forgot-password}">
                     Forgot Password?
                 </a>
+
             </div>
 
             <button type="submit" class="login-btn">
@@ -257,14 +246,6 @@
             </button>
 
         </form>
-
-        <div class="footer">
-
-            Don't have an account?
-
-            <a th:href="@{/register}">Create Account</a>
-
-        </div>
 
     </div>
 

@@ -16,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -51,7 +52,33 @@ public class Ticket {
 
     private Long assignedAgentId;
 
+    // Display-only field for the assigned agent's name
+    @Transient
+    private String assignedAgentName;
+
     private LocalDateTime dueAt;
+
+    // SLA response and resolution tracking
+    private LocalDateTime responseDueAt;
+
+    private LocalDateTime firstResponseAt;
+
+    private LocalDateTime resolutionDueAt;
+
+    private Boolean slaBreached = false;
+
+    // Tracks whether the first response SLA was breached
+    private Boolean responseSlaBreached = false;
+
+    // Automatic ticket escalation tracking
+    private Boolean escalated = false;
+
+    private LocalDateTime escalatedAt;
+
+    private Integer escalationLevel = 0;
+
+    @Column(columnDefinition = "TEXT")
+    private String escalationReason;
 
     @Column(columnDefinition = "TEXT")
     private String resolutionNote;

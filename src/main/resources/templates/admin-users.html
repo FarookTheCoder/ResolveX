@@ -58,6 +58,142 @@
             text-decoration: none;
         }
 
+        /* Invitation Section */
+        .invite-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        }
+
+        .invite-container h3 {
+            margin-bottom: 8px;
+            color: #20243a;
+        }
+
+        .invite-description {
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .invite-form {
+            display: flex;
+            align-items: end;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d5d8e5;
+            border-radius: 7px;
+            outline: none;
+            background: white;
+            color: #20243a;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #5145d9;
+        }
+
+        .generate-btn {
+            background: #5145d9;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .generate-btn:hover {
+            background: #4035bd;
+        }
+
+        .invitation-result {
+            margin-top: 22px;
+            padding: 17px;
+            background: #f2f0ff;
+            border: 1px solid #dcd7ff;
+            border-radius: 8px;
+        }
+
+        .invitation-result p {
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .link-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .link-row input {
+            flex: 1;
+            min-width: 200px;
+            padding: 11px;
+            border: 1px solid #d5d8e5;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .copy-btn {
+            background: #198754;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .copy-btn:hover {
+            background: #146c43;
+        }
+
+        .invite-note {
+            color: #777;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        /* Messages */
+        .message {
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+        }
+
+        .error {
+            background: #ffe5e5;
+            color: #b42318;
+        }
+
+        .success {
+            background: #e3f8eb;
+            color: #16834a;
+        }
+
+        /* Users Table */
         .table-container {
             background: white;
             padding: 20px;
@@ -156,253 +292,386 @@
             font-size: 12px;
         }
 
-        .message {
-            padding: 12px;
-            border-radius: 7px;
-            margin-bottom: 18px;
-        }
+        @media (max-width: 600px) {
+            body {
+                padding: 15px;
+            }
 
-        .error {
-            background: #ffe5e5;
-            color: #b42318;
-        }
+            .invite-container {
+                padding: 18px;
+            }
 
-        .success {
-            background: #e3f8eb;
-            color: #16834a;
+            .generate-btn {
+                width: 100%;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <div class="container">
+<div class="container">
 
-        <!-- Header -->
-        <div class="header">
+    <!-- Header -->
+    <div class="header">
 
-            <div>
-                <div class="brand">ResolveX</div>
-                <h2>Manage Users</h2>
-                <p class="subtitle">
-                    View and manage registered user accounts.
-                </p>
+        <div>
+            <div class="brand">ResolveX</div>
+
+            <h2>Manage Users</h2>
+
+            <p class="subtitle">
+                View and manage registered user accounts.
+            </p>
+        </div>
+
+        <a th:href="@{/admin/dashboard}" class="back-btn">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    <!-- Success Message -->
+    <div th:if="${successMessage}"
+         class="message success"
+         th:text="${successMessage}">
+    </div>
+
+    <!-- Error Message -->
+    <div th:if="${errorMessage}"
+         class="message error"
+         th:text="${errorMessage}">
+    </div>
+
+    <!-- Invite User Section -->
+    <div class="invite-container">
+
+        <h3>Invite New User</h3>
+
+        <p class="invite-description">
+            Generate a secure registration link and share it with the new user.
+            The invitation expires after 24 hours.
+        </p>
+
+        <form th:action="@{/admin/users/invitations}"
+              method="post"
+              class="invite-form">
+
+            <div class="form-group">
+
+                <label for="email">Email Address</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter user's email address"
+                       maxlength="255"
+                       required>
+
             </div>
 
-            <a th:href="@{/admin/dashboard}" class="back-btn">
-                Back to Dashboard
-            </a>
+            <div class="form-group">
 
-        </div>
+                <label for="role">Select Role</label>
 
-        <!-- Success Message -->
-        <div th:if="${successMessage}"
-             class="message success"
-             th:text="${successMessage}">
-        </div>
+                <select id="role" name="role" required>
 
-        <!-- Error Message -->
-        <div th:if="${errorMessage}"
-             class="message error"
-             th:text="${errorMessage}">
-        </div>
+                    <option value="" disabled selected>
+                        Choose a role
+                    </option>
 
-        <!-- Users Table -->
-        <div class="table-container">
+                    <option value="EMPLOYEE">
+                        Employee
+                    </option>
 
-            <table>
+                    <option value="SUPPORT_AGENT">
+                        Support Agent
+                    </option>
 
-                <thead>
-                    <tr>
-                        <th>User ID</th>
-                        <th>Full Name</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Account Status</th>
-                        <th>View</th>
-                        <th>Change Role</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
+                    <option th:if="${currentUserRole == 'SUPER_ADMIN'}"
+                            value="ADMIN">
+                        Admin
+                    </option>
 
-                <tbody>
+                </select>
 
-                    <tr th:each="user : ${users}">
+            </div>
 
-                        <td th:text="${user.id}"></td>
+            <button type="submit" class="generate-btn">
+                Generate Invitation Link
+            </button>
 
-                        <td th:text="${user.fullName}"></td>
+        </form>
 
-                        <td th:text="${user.email}"></td>
+        <!-- Generated Invitation Link -->
+        <div th:if="${invitationLink}"
+             class="invitation-result">
 
-                        <td th:text="${user.role}"></td>
+            <p>Invitation Link Generated Successfully!</p>
 
-                        <!-- Account Status -->
-                        <td>
-                            <span th:if="${user.active}"
-                                  class="status active">
-                                Active
-                            </span>
+            <div class="link-row">
 
-                            <span th:unless="${user.active}"
-                                  class="status inactive">
-                                Inactive
-                            </span>
-                        </td>
+                <input type="text"
+                       id="invitationLink"
+                       th:value="${invitationLink}"
+                       readonly>
 
-                        <!-- View Details -->
-                        <td>
-                            <a th:href="@{/admin/users/{id}(id=${user.id})}"
-                               class="view-btn">
-                                View Details
-                            </a>
-                        </td>
+                <button type="button"
+                        class="copy-btn"
+                        onclick="copyInvitationLink()">
+                    Copy Link
+                </button>
 
-                        <!-- Change Role -->
-                        <td>
+            </div>
 
-                            <form
-                                th:if="${user.id != currentUserId
-                                    and user.role.name() != 'SUPER_ADMIN'
-                                    and !(currentUserRole == 'ADMIN'
-                                    and user.role.name() == 'ADMIN')}"
-                                th:action="@{/admin/users/{id}/role(id=${user.id})}"
-                                method="post"
-                                class="role-form"
-                                onsubmit="return confirm('Are you sure you want to change this user role?');">
-
-                                <select name="role"
-                                        class="role-select"
-                                        required>
-
-                                    <option value="EMPLOYEE"
-                                            th:selected="${user.role.name() == 'EMPLOYEE'}">
-                                        Employee
-                                    </option>
-
-                                    <option value="SUPPORT_AGENT"
-                                            th:selected="${user.role.name() == 'SUPPORT_AGENT'}">
-                                        Support Agent
-                                    </option>
-
-                                    <option th:if="${currentUserRole == 'SUPER_ADMIN'}"
-                                            value="ADMIN"
-                                            th:selected="${user.role.name() == 'ADMIN'}">
-                                        Admin
-                                    </option>
-
-                                </select>
-
-                                <button type="submit"
-                                        class="action-btn role-btn">
-                                    Update
-                                </button>
-
-                            </form>
-
-                            <!-- Role Management Notes -->
-                            <span th:if="${user.id == currentUserId}"
-                                  class="role-note">
-                                Your Account
-                            </span>
-
-                            <span th:if="${user.role.name() == 'SUPER_ADMIN'}"
-                                  class="role-note">
-                                Protected
-                            </span>
-
-                            <span th:if="${currentUserRole == 'ADMIN'
-                                and user.role.name() == 'ADMIN'
-                                and user.id != currentUserId}"
-                                  class="role-note">
-                                Super Admin Only
-                            </span>
-
-                        </td>
-
-                        <!-- Action: Activate / Deactivate -->
-                        <td>
-
-                            <!-- Deactivate other active employee/agent accounts -->
-                            <form
-                                th:if="${user.active
-                                    and user.id != currentUserId
-                                    and user.role.name() != 'ADMIN'
-                                    and user.role.name() != 'SUPER_ADMIN'}"
-                                th:action="@{/admin/users/{id}/status(id=${user.id})}"
-                                method="post"
-                                onsubmit="return confirm('Are you sure you want to deactivate this user?');">
-
-                                <input type="hidden"
-                                       name="active"
-                                       value="false">
-
-                                <button type="submit"
-                                        class="action-btn deactivate-btn">
-                                    Deactivate
-                                </button>
-
-                            </form>
-
-                            <!-- Reactivate other inactive employee/agent accounts -->
-                            <form
-                                th:if="${!user.active
-                                    and user.id != currentUserId
-                                    and user.role.name() != 'ADMIN'
-                                    and user.role.name() != 'SUPER_ADMIN'}"
-                                th:action="@{/admin/users/{id}/status(id=${user.id})}"
-                                method="post"
-                                onsubmit="return confirm('Are you sure you want to reactivate this user?');">
-
-                                <input type="hidden"
-                                       name="active"
-                                       value="true">
-
-                                <button type="submit"
-                                        class="action-btn activate-btn">
-                                    Reactivate
-                                </button>
-
-                            </form>
-
-                            <!-- Logged-in user's own account -->
-                            <span th:if="${user.id == currentUserId}"
-                                  class="role-note">
-                                Your Account
-                            </span>
-
-                            <!-- Other regular Admin accounts -->
-                            <span th:if="${user.id != currentUserId
-                                and user.role.name() == 'ADMIN'}"
-                                  class="role-note">
-                                Manage Admins
-                            </span>
-
-                            <!-- Other Super Admin accounts -->
-                            <span th:if="${user.id != currentUserId
-                                and user.role.name() == 'SUPER_ADMIN'}"
-                                  class="role-note">
-                                Protected
-                            </span>
-
-                        </td>
-
-                    </tr>
-
-                    <!-- Empty Table -->
-                    <tr th:if="${#lists.isEmpty(users)}">
-                        <td colspan="8" class="empty">
-                            No users registered.
-                        </td>
-                    </tr>
-
-                </tbody>
-
-            </table>
+            <p class="invite-note">
+                Share this link with the invited user.
+                It can only be used once and expires in 24 hours.
+            </p>
 
         </div>
 
     </div>
+
+    <!-- Users Table -->
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>User ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                    <th>View</th>
+                    <th>Change Role</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="user : ${users}">
+
+                    <td th:text="${user.id}"></td>
+
+                    <td th:text="${user.fullName}"></td>
+
+                    <td th:text="${user.email}"></td>
+
+                    <td th:text="${user.role}"></td>
+
+                    <!-- Account Status -->
+                    <td>
+
+                        <span th:if="${user.active}"
+                              class="status active">
+                            Active
+                        </span>
+
+                        <span th:unless="${user.active}"
+                              class="status inactive">
+                            Inactive
+                        </span>
+
+                    </td>
+
+                    <!-- View Details -->
+                    <td>
+
+                        <a th:href="@{/admin/users/{id}(id=${user.id})}"
+                           class="view-btn">
+                            View Details
+                        </a>
+
+                    </td>
+
+                    <!-- Change Role -->
+                    <td>
+
+                        <form
+                            th:if="${user.id != currentUserId
+                                and user.role.name() != 'SUPER_ADMIN'
+                                and !(currentUserRole == 'ADMIN'
+                                and user.role.name() == 'ADMIN')}"
+                            th:action="@{/admin/users/{id}/role(id=${user.id})}"
+                            method="post"
+                            class="role-form"
+                            onsubmit="return confirm('Are you sure you want to change this user role?');">
+
+                            <select name="role"
+                                    class="role-select"
+                                    required>
+
+                                <option value="EMPLOYEE"
+                                        th:selected="${user.role.name() == 'EMPLOYEE'}">
+                                    Employee
+                                </option>
+
+                                <option value="SUPPORT_AGENT"
+                                        th:selected="${user.role.name() == 'SUPPORT_AGENT'}">
+                                    Support Agent
+                                </option>
+
+                                <option th:if="${currentUserRole == 'SUPER_ADMIN'}"
+                                        value="ADMIN"
+                                        th:selected="${user.role.name() == 'ADMIN'}">
+                                    Admin
+                                </option>
+
+                            </select>
+
+                            <button type="submit"
+                                    class="action-btn role-btn">
+                                Update
+                            </button>
+
+                        </form>
+
+                        <!-- Role Management Notes -->
+                        <span th:if="${user.id == currentUserId}"
+                              class="role-note">
+                            Your Account
+                        </span>
+
+                        <span th:if="${user.role.name() == 'SUPER_ADMIN'}"
+                              class="role-note">
+                            Protected
+                        </span>
+
+                        <span th:if="${currentUserRole == 'ADMIN'
+                            and user.role.name() == 'ADMIN'
+                            and user.id != currentUserId}"
+                              class="role-note">
+                            Super Admin Only
+                        </span>
+
+                    </td>
+
+                    <!-- Action: Activate / Deactivate -->
+                    <td>
+
+                        <!-- Deactivate other active employee/agent accounts -->
+                        <form
+                            th:if="${user.active
+                                and user.id != currentUserId
+                                and user.role.name() != 'ADMIN'
+                                and user.role.name() != 'SUPER_ADMIN'}"
+                            th:action="@{/admin/users/{id}/status(id=${user.id})}"
+                            method="post"
+                            onsubmit="return confirm('Are you sure you want to deactivate this user?');">
+
+                            <input type="hidden"
+                                   name="active"
+                                   value="false">
+
+                            <button type="submit"
+                                    class="action-btn deactivate-btn">
+                                Deactivate
+                            </button>
+
+                        </form>
+
+                        <!-- Reactivate other inactive employee/agent accounts -->
+                        <form
+                            th:if="${!user.active
+                                and user.id != currentUserId
+                                and user.role.name() != 'ADMIN'
+                                and user.role.name() != 'SUPER_ADMIN'}"
+                            th:action="@{/admin/users/{id}/status(id=${user.id})}"
+                            method="post"
+                            onsubmit="return confirm('Are you sure you want to reactivate this user?');">
+
+                            <input type="hidden"
+                                   name="active"
+                                   value="true">
+
+                            <button type="submit"
+                                    class="action-btn activate-btn">
+                                Reactivate
+                            </button>
+
+                        </form>
+
+                        <!-- Logged-in user's own account -->
+                        <span th:if="${user.id == currentUserId}"
+                              class="role-note">
+                            Your Account
+                        </span>
+
+                        <!-- Other regular Admin accounts -->
+                        <span th:if="${user.id != currentUserId
+                            and user.role.name() == 'ADMIN'}"
+                              class="role-note">
+                            Manage Admins
+                        </span>
+
+                        <!-- Other Super Admin accounts -->
+                        <span th:if="${user.id != currentUserId
+                            and user.role.name() == 'SUPER_ADMIN'}"
+                              class="role-note">
+                            Protected
+                        </span>
+
+                    </td>
+
+                </tr>
+
+                <!-- Empty Table -->
+                <tr th:if="${#lists.isEmpty(users)}">
+
+                    <td colspan="8" class="empty">
+                        No users registered.
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- Copy Invitation Link -->
+<script>
+    function copyInvitationLink() {
+
+        const linkInput = document.getElementById("invitationLink");
+
+        if (!linkInput) {
+            return;
+        }
+
+        linkInput.select();
+        linkInput.setSelectionRange(0, 99999);
+
+        if (navigator.clipboard && window.isSecureContext) {
+
+            navigator.clipboard.writeText(linkInput.value)
+                .then(() => {
+                    alert("Invitation link copied successfully!");
+                })
+                .catch(() => {
+                    alert("Please copy the selected invitation link manually.");
+                });
+
+        } else {
+
+            const copied = document.execCommand("copy");
+
+            if (copied) {
+                alert("Invitation link copied successfully!");
+            } else {
+                alert("Please copy the selected invitation link manually.");
+            }
+
+        }
+    }
+</script>
 
 </body>
 </html>

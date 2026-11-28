@@ -12,9 +12,11 @@ import com.supporthub.entity.Ticket;
 import com.supporthub.entity.TicketHistory;
 import com.supporthub.entity.User;
 import com.supporthub.enums.Role;
+import com.supporthub.enums.TicketPriority;
 import com.supporthub.enums.TicketStatus;
 import com.supporthub.repository.TicketRepository;
 import com.supporthub.repository.UserRepository;
+import com.supporthub.service.SLAService;
 import com.supporthub.service.TicketHistoryService;
 import com.supporthub.service.TicketService;
 
@@ -28,10 +30,16 @@ public class TicketServiceImpl implements TicketService {
     private final TicketRepository ticketRepository;
     private final TicketHistoryService ticketHistoryService;
     private final UserRepository userRepository;
+    private final SLAService slaService;
 
     // Create and save a new ticket
     @Override
     public Ticket createTicket(Ticket ticket) {
+
+        // Calculate SLA response and resolution deadlines
+        slaService.calculateDeadlines(ticket);
+
+        // Save ticket with SLA deadlines
         return ticketRepository.save(ticket);
     }
 
@@ -53,12 +61,15 @@ public class TicketServiceImpl implements TicketService {
         return ticketRepository.findByCreatedBy(userId);
     }
 
-    // Update editable ticket details without changing status or resolution date
+    // Update editable ticket details and recalculate SLA when priority changes
     @Override
     public Ticket updateTicket(Long id, Ticket updatedTicket) {
 
         Ticket existingTicket = ticketRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
+
+        // Store the previous priority
+        TicketPriority oldPriority = existingTicket.getPriority();
 
         existingTicket.setTitle(updatedTicket.getTitle());
         existingTicket.setDescription(updatedTicket.getDescription());
@@ -66,8 +77,53 @@ public class TicketServiceImpl implements TicketService {
         existingTicket.setPriority(updatedTicket.getPriority());
         existingTicket.setResolutionNote(updatedTicket.getResolutionNote());
 
+        // Recalculate SLA only when priority changes on an unresolved ticket
+        if (oldPriority != updatedTicket.getPriority()
+                && existingTicket.getResolvedAt() == null) {
+
+            slaService.calculateDeadlines(existingTicket);
+
+            // Reset response breach if the first response is still pending
+            if (existingTicket.getFirstResponseAt() == null) {
+                existingTicket.setResponseSlaBreached(false);
+            }
+        }
+
         return ticketRepository.save(existingTicket);
     }
+
+    // Update ticket priority and recalculate SLA deadlines
+    @Override
+    public Ticket updateTicketPriority(
+            Long ticketId, TicketPriority newPriority) {
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new RuntimeException("Ticket not found"));
+
+        TicketPriority oldPriority = ticket.getPriority();
+
+        // No recalculation is needed if priority has not changed
+        if (oldPriority == newPriority) {
+            return ticket;
+        }
+
+        // Update priority
+        ticket.setPriority(newPriority);
+
+        // Recalculate SLA only for unresolved tickets
+        if (ticket.getResolvedAt() == null) {
+
+            slaService.calculateDeadlines(ticket);
+
+            // Reset response breach only if the first response is pending
+            if (ticket.getFirstResponseAt() == null) {
+                ticket.setResponseSlaBreached(false);
+            }
+        }
+
+        return ticketRepository.save(ticket);
+    }
+
 
     // Delete a ticket using its ID
     @Override
@@ -102,6 +158,9 @@ public class TicketServiceImpl implements TicketService {
             if (resolver.getRole() == Role.SUPPORT_AGENT) {
                 ticket.setResolvedByAgentId(resolver.getId());
             }
+
+            // Check whether the resolution deadline was exceeded
+            slaService.checkResolutionBreach(ticket);
         }
 
         // Update the ticket status

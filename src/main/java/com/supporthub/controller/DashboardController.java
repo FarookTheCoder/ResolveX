@@ -1,8 +1,11 @@
 
 package com.supporthub.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.supporthub.entity.Ticket;
 import com.supporthub.entity.User;
 import com.supporthub.enums.Role;
 import com.supporthub.enums.TicketStatus;
@@ -160,6 +163,52 @@ public class DashboardController {
 
         model.addAttribute("isSuperAdmin",
                 user.getRole() == Role.SUPER_ADMIN);
+
+        // Escalated ticket statistics
+        model.addAttribute("escalatedTicketsCount",
+                ticketRepository.countByEscalatedTrueAndResolvedAtIsNull());
+
+        // Fetch unresolved escalated tickets
+        List<Ticket> escalatedTickets =
+                ticketRepository.findByEscalatedTrueAndResolvedAtIsNullOrderByEscalatedAtDesc();
+
+        // Fetch support agent names
+        Map<Long, String> agentNames = new HashMap<>();
+
+        for (User agent : userRepository.findAll()) {
+
+            if (agent.getRole() == Role.SUPPORT_AGENT) {
+                agentNames.put(agent.getId(), agent.getFullName());
+            }
+        }
+
+        // Attach assigned agent names to escalated tickets
+        for (Ticket ticket : escalatedTickets) {
+
+            if (ticket.getAssignedAgentId() != null) {
+
+                String agentName = agentNames.getOrDefault(
+                        ticket.getAssignedAgentId(),
+                        "Agent Not Found");
+
+                ticket.setAssignedAgentName(agentName);
+
+            } else {
+
+                ticket.setAssignedAgentName("Not Assigned");
+            }
+        }
+
+        model.addAttribute("escalatedTickets", escalatedTickets);
+        
+     // Get active Support Agents for escalated ticket reassignment
+        List<User> agents = userRepository.findAll()
+                .stream()
+                .filter(agent -> agent.getRole() == Role.SUPPORT_AGENT
+                        && agent.isActive())
+                .toList();
+
+        model.addAttribute("agents", agents);
 
         return "admin-dashboard";
     }

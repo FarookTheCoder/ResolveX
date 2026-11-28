@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveX | Invalid Invitation</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            background: #f4f6fb;
+            color: #20243a;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+        }
+
+        .icon {
+            font-size: 48px;
+            margin-bottom: 18px;
+        }
+
+        .brand {
+            color: #5145d9;
+            font-size: 26px;
+            font-weight: 750;
+            margin-bottom: 22px;
+        }
+
+        h2 {
+            margin-bottom: 12px;
+        }
+
+        .message {
+            color: #b42318;
+            background: #ffe5e5;
+            padding: 13px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+
+        .description {
+            color: #777;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .login-btn {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 24px;
+            background: #5145d9;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .login-btn:hover {
+            background: #4035bd;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="brand">ResolveX</div>
+
+    <div class="icon">⚠️</div>
+
+    <h2>Invitation Unavailable</h2>
+
+    <div class="message"
+         th:text="${errorMessage}">
+        This invitation is invalid or expired.
+    </div>
+
+    <p class="description">
+        This invitation link may have expired,
+        already been used, or may no longer be valid.
+        Please contact your administrator for a new invitation.
+    </p>
+
+    <a th:href="@{/login}" class="login-btn">
+        Back to Login
+    </a>
+
+</div>
+
+</body>
+</html>

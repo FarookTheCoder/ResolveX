@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.supporthub.entity.Ticket;
 import com.supporthub.enums.TicketStatus;
+import com.supporthub.enums.TicketPriority;
 
 public interface TicketService {
 
@@ -18,6 +19,9 @@ public interface TicketService {
     List<Ticket> getTicketsByUser(Long userId);
 
     Ticket updateTicket(Long id, Ticket ticket);
+
+    // Update ticket priority and recalculate SLA deadlines
+    Ticket updateTicketPriority(Long ticketId, TicketPriority priority);
 
     void deleteTicket(Long id);
 

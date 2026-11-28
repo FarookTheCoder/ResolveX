@@ -9,6 +9,7 @@ import com.supporthub.entity.InternalNote;
 import com.supporthub.entity.User;
 
 import com.supporthub.enums.Role;
+import com.supporthub.enums.TicketPriority;
 
 import com.supporthub.service.TicketService;
 import com.supporthub.service.UserService;
@@ -60,8 +61,55 @@ public class AdminTicketController {
 
         model.addAttribute("tickets", tickets);
         model.addAttribute("agents", agents);
+        model.addAttribute("priorities", TicketPriority.values());
 
         return "admin-tickets";
+    }
+
+    // Update ticket priority
+    @PostMapping("/{ticketId}/priority")
+    public String updateTicketPriority(
+            @PathVariable Long ticketId,
+            @RequestParam TicketPriority priority,
+            Authentication authentication) {
+
+        User admin = userService.getUserByEmail(authentication.getName())
+                .orElseThrow(() -> new RuntimeException("Admin not found"));
+
+        Ticket ticket = ticketService.getTicketById(ticketId)
+                .orElseThrow(() -> new RuntimeException("Ticket not found"));
+
+        TicketPriority oldPriority = ticket.getPriority();
+
+        // Update only when the priority actually changes
+        if (oldPriority != priority) {
+
+            // Update priority and recalculate SLA deadlines
+            ticketService.updateTicketPriority(ticketId, priority);
+
+            // Record priority change in Audit Log
+            AuditLog auditLog = new AuditLog();
+
+            auditLog.setUserId(admin.getId());
+            auditLog.setUserName(admin.getFullName());
+            auditLog.setUserRole(admin.getRole().name());
+            auditLog.setAction("TICKET_PRIORITY_UPDATED");
+            auditLog.setEntityType("TICKET");
+            auditLog.setEntityId(ticketId);
+
+            auditLog.setDescription(
+                    "Ticket #" + ticketId
+                    + " priority changed from "
+                    + oldPriority
+                    + " to "
+                    + priority
+                    + " by "
+                    + admin.getFullName());
+
+            auditLogService.saveLog(auditLog);
+        }
+
+        return "redirect:/admin/tickets";
     }
 
     // Assign or reassign ticket to Support Agent
@@ -110,9 +158,13 @@ public class AdminTicketController {
 
         auditLogService.saveLog(auditLog);
 
-        // Redirect to the page from which assignment was performed
+     // Redirect to the page from which assignment was performed
         if ("assignment".equals(source)) {
             return "redirect:/admin/ticket-assignment";
+        }
+
+        if ("dashboard".equals(source)) {
+            return "redirect:/admin/dashboard";
         }
 
         return "redirect:/admin/tickets";

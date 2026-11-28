@@ -5,7 +5,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>ResolveX | Manage Tickets</title>
 
     <style>
@@ -70,7 +69,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 950px;
+            min-width: 1100px;
         }
 
         th, td {
@@ -93,6 +92,7 @@
             border: 1px solid #ddd;
             border-radius: 6px;
             margin-right: 5px;
+            background: white;
         }
 
         button {
@@ -106,6 +106,25 @@
 
         button:hover {
             background: #4035bd;
+        }
+
+        .priority-form {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .priority-form select {
+            min-width: 110px;
+        }
+
+        .priority-btn {
+            background: #16856b;
+        }
+
+        .priority-btn:hover {
+            background: #116b56;
         }
 
         .conversation-btn {
@@ -148,7 +167,9 @@
 
         <div>
             <div class="brand">ResolveX</div>
+
             <h2>Manage Support Tickets</h2>
+
             <p class="subtitle">
                 View, assign and monitor employee support requests.
             </p>
@@ -171,6 +192,7 @@
                     <th>Category</th>
                     <th>Priority</th>
                     <th>Status</th>
+                    <th>Update Priority</th>
                     <th>Assign Support Agent</th>
                     <th>Conversation</th>
                 </tr>
@@ -190,11 +212,39 @@
 
                     <td th:text="${ticket.status}"></td>
 
+                    <!-- Update Ticket Priority -->
                     <td>
+
+                        <form class="priority-form"
+                              th:action="@{/admin/tickets/{id}/priority(id=${ticket.id})}"
+                              method="post">
+
+                            <select name="priority" required>
+
+                                <option th:each="priorityOption : ${priorities}"
+                                        th:value="${priorityOption}"
+                                        th:text="${priorityOption}"
+                                        th:selected="${ticket.priority == priorityOption}">
+                                </option>
+
+                            </select>
+
+                            <button type="submit" class="priority-btn">
+                                Save
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                    <!-- Assign Support Agent -->
+                    <td>
+
                         <form th:action="@{/admin/tickets/{id}/assign(id=${ticket.id})}"
                               method="post">
 
                             <select name="agentId" required>
+
                                 <option value="">Select Agent</option>
 
                                 <option th:each="agent : ${agents}"
@@ -202,26 +252,37 @@
                                         th:text="${agent.fullName}"
                                         th:selected="${ticket.assignedAgentId == agent.id}">
                                 </option>
+
                             </select>
 
-                            <button type="submit">Assign</button>
+                            <button type="submit">
+                                Assign
+                            </button>
 
                         </form>
+
                     </td>
 
+                    <!-- View Conversation -->
                     <td>
+
                         <a th:href="@{/admin/tickets/{id}/comments(id=${ticket.id})}"
                            class="conversation-btn">
+
                             View Conversation
+
                         </a>
+
                     </td>
 
                 </tr>
 
                 <tr th:if="${#lists.isEmpty(tickets)}">
-                    <td colspan="7" class="empty">
+
+                    <td colspan="8" class="empty">
                         No tickets available.
                     </td>
+
                 </tr>
 
             </tbody>

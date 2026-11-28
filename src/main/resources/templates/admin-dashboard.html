@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en"
       xmlns:th="http://www.thymeleaf.org"
@@ -83,7 +84,6 @@
             gap: 18px;
         }
 
-        /* Notification Bell */
         .notification-link {
             position: relative;
             display: flex;
@@ -122,7 +122,6 @@
             border: 2px solid #f4f6fb;
         }
 
-        /* My Profile Link */
         .profile-link {
             display: flex;
             align-items: center;
@@ -157,7 +156,7 @@
 
         .cards {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(5, 1fr);
             gap: 20px;
             margin-bottom: 30px;
         }
@@ -182,6 +181,10 @@
             border-color: #16a34a;
         }
 
+        .card:nth-child(5) {
+            border-color: #dc3545;
+        }
+
         .card p {
             color: #777;
             font-size: 14px;
@@ -197,6 +200,7 @@
             padding: 28px;
             border-radius: 14px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 30px;
         }
 
         .content h2 {
@@ -206,6 +210,165 @@
         .content p {
             color: #777;
             line-height: 1.7;
+        }
+
+        .escalated-section {
+            background: white;
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            margin-bottom: 30px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            font-size: 21px;
+        }
+
+        .escalated-count {
+            background: #fff0f0;
+            color: #dc3545;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .escalated-table {
+            width: 100%;
+            min-width: 1300px;
+            border-collapse: collapse;
+        }
+
+        .escalated-table th {
+            background: #f4f6fb;
+            color: #555;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: left;
+            padding: 15px 12px;
+            white-space: nowrap;
+        }
+
+        .escalated-table td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+            vertical-align: top;
+        }
+
+        .escalated-table tr:hover {
+            background: #fafaff;
+        }
+
+        .priority {
+            font-weight: 700;
+        }
+
+        .priority-CRITICAL {
+            color: #dc3545;
+        }
+
+        .priority-HIGH {
+            color: #e87516;
+        }
+
+        .priority-MEDIUM {
+            color: #b58900;
+        }
+
+        .priority-LOW {
+            color: #2684e8;
+        }
+
+        .escalation-level {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #fff0f0;
+            color: #dc3545;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .reason-cell {
+            min-width: 250px;
+            max-width: 350px;
+            line-height: 1.5;
+            color: #666;
+        }
+
+        /* Reassignment controls */
+        .reassign-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 175px;
+        }
+
+        .agent-select {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid #d9dbea;
+            border-radius: 7px;
+            background: white;
+            color: #333;
+            outline: none;
+            font-size: 12px;
+        }
+
+        .agent-select:focus {
+            border-color: #5145d9;
+        }
+
+        .reassign-btn {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 7px;
+            background: #5145d9;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .reassign-btn:hover {
+            background: #3e34b5;
+        }
+
+        .reassign-btn:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 15px;
+            color: #777;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 35px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state h3 {
+            color: #333;
+            margin-bottom: 8px;
         }
 
         .logout-form {
@@ -225,6 +388,12 @@
 
         .logout-btn:hover {
             background: #bb2d3b;
+        }
+
+        @media(max-width: 1200px) {
+            .cards {
+                grid-template-columns: repeat(3, 1fr);
+            }
         }
 
         @media(max-width: 1000px) {
@@ -259,7 +428,6 @@
 
 <body>
 
-    <!-- Sidebar -->
     <aside class="sidebar">
 
         <div class="brand">ResolveX</div>
@@ -291,13 +459,11 @@
                 Audit Logs
             </a>
 
-            <!-- Super Admin Only -->
             <a th:if="${isSuperAdmin}"
                th:href="@{/admin/admins}">
                 Manage Admins
             </a>
 
-            <!-- Super Admin Only -->
             <a th:if="${isSuperAdmin}"
                th:href="@{/admin/users/create-admin}">
                 Create Admin
@@ -325,7 +491,6 @@
 
     </aside>
 
-    <!-- Main Content -->
     <main class="main">
 
         <div class="topbar">
@@ -340,7 +505,6 @@
 
             <div class="topbar-right">
 
-                <!-- Notification Bell -->
                 <a th:href="@{/notifications}"
                    class="notification-link"
                    title="View Notifications">
@@ -354,7 +518,6 @@
 
                 </a>
 
-                <!-- My Profile -->
                 <a th:href="@{/profile}"
                    class="profile-link"
                    title="View My Profile">
@@ -390,6 +553,150 @@
             <div class="card">
                 <p>Resolved Tickets</p>
                 <h2 th:text="${resolvedTickets}">0</h2>
+            </div>
+
+            <div class="card">
+                <p>Escalated Tickets</p>
+                <h2 th:text="${escalatedTicketsCount}">0</h2>
+            </div>
+
+        </section>
+
+        <!-- Escalated Tickets Management -->
+        <section class="escalated-section">
+
+            <div class="section-heading">
+
+                <h2>🚨 Escalated Tickets</h2>
+
+                <span class="escalated-count"
+                      th:text="${escalatedTicketsCount + ' Active'}">
+                    0 Active
+                </span>
+
+            </div>
+
+            <div class="table-wrapper"
+                 th:if="${not #lists.isEmpty(escalatedTickets)}">
+
+                <table class="escalated-table">
+
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Title</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Assigned Agent</th>
+                            <th>Escalation Level</th>
+                            <th>Escalation Reason</th>
+                            <th>Escalated At</th>
+                            <th>Reassign Agent</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr th:each="ticket : ${escalatedTickets}">
+
+                            <td th:text="${ticket.id}">1</td>
+
+                            <td th:text="${ticket.title}">
+                                Ticket title
+                            </td>
+
+                            <td>
+                                <span class="priority"
+                                      th:classappend="${' priority-' + ticket.priority}"
+                                      th:text="${ticket.priority}">
+                                    HIGH
+                                </span>
+                            </td>
+
+                            <td th:text="${ticket.status}">
+                                IN_PROGRESS
+                            </td>
+
+                            <td>
+                                <span th:text="${ticket.assignedAgentName}">
+                                    Agent Name
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="escalation-level"
+                                      th:text="${ticket.escalationLevel != null ? 'Level ' + ticket.escalationLevel : 'Level 1'}">
+                                    Level 1
+                                </span>
+                            </td>
+
+                            <td class="reason-cell"
+                                th:text="${ticket.escalationReason}">
+                                Escalation reason
+                            </td>
+
+                            <td th:text="${ticket.escalatedAt != null ? #temporals.format(ticket.escalatedAt, 'dd MMM yyyy, hh:mm a') : 'N/A'}">
+                                28 Nov 2026
+                            </td>
+
+                            <!-- Reassign escalated ticket -->
+                            <td>
+
+                                <form class="reassign-form"
+                                      th:action="@{/admin/tickets/{ticketId}/assign(ticketId=${ticket.id})}"
+                                      method="post">
+
+                                    <input type="hidden"
+                                           name="source"
+                                           value="dashboard">
+
+                                    <select name="agentId"
+                                            class="agent-select"
+                                            required>
+
+                                        <option value="" disabled>
+                                            Select Support Agent
+                                        </option>
+
+                                        <option th:each="agent : ${agents}"
+                                                th:value="${agent.id}"
+                                                th:text="${agent.fullName}"
+                                                th:selected="${ticket.assignedAgentId != null and ticket.assignedAgentId == agent.id}">
+                                            Agent Name
+                                        </option>
+
+                                    </select>
+
+                                    <button type="submit"
+                                            class="reassign-btn"
+                                            th:text="${ticket.assignedAgentId != null ? 'Reassign' : 'Assign'}">
+                                        Reassign
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="empty-state"
+                 th:if="${#lists.isEmpty(escalatedTickets)}">
+
+                <div class="empty-icon">✅</div>
+
+                <h3>No Escalated Tickets</h3>
+
+                <p>
+                    There are currently no unresolved escalated tickets.
+                    All tickets are within the escalation monitoring system.
+                </p>
+
             </div>
 
         </section>

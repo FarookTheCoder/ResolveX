@@ -30,6 +30,7 @@ import com.supporthub.service.TicketService;
 import com.supporthub.service.AuditLogService;
 import com.supporthub.service.InternalNoteService;
 import com.supporthub.service.NotificationService;
+import com.supporthub.service.SLAService;
 import com.supporthub.service.TicketCommentService;
 
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class AgentTicketController {
     private final NotificationService notificationService;
     private final InternalNoteService internalNoteService;
     private final AuditLogService auditLogService;
+    private final SLAService slaService;
 
     // View only tickets assigned to the logged-in agent
     @GetMapping
@@ -222,6 +224,9 @@ public class AgentTicketController {
 
         ticketCommentService.addComment(ticketComment);
 
+        // Record the agent's first public response for SLA tracking
+        slaService.recordFirstResponse(ticket);
+
         Notification notification = new Notification();
 
         notification.setUserId(ticket.getCreatedBy());
@@ -301,8 +306,8 @@ public class AgentTicketController {
 
         // Store previous status for Audit Log
         TicketStatus previousStatus = ticket.getStatus();
-        
-     // Prevent updating the ticket with the same status again
+
+        // Prevent updating the ticket with the same status again
         if (previousStatus == status) {
 
             redirectAttributes.addFlashAttribute(
@@ -312,8 +317,8 @@ public class AgentTicketController {
 
             return "redirect:/agent/tickets";
         }
-        
-     // Prevent agents from moving tickets backwards
+
+        // Prevent agents from moving tickets backwards
         if (previousStatus == TicketStatus.IN_PROGRESS
                 && status == TicketStatus.ASSIGNED) {
 
@@ -334,7 +339,6 @@ public class AgentTicketController {
 
             return "redirect:/agent/tickets";
         }
-        
 
         // Validate resolution note
         if (status == TicketStatus.RESOLVED

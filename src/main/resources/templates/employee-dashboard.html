@@ -5,7 +5,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>ResolveX | Employee Dashboard</title>
 
     <!-- Spring Security CSRF -->
@@ -364,6 +363,117 @@
             cursor: pointer;
         }
 
+        /* Chat Toolbar */
+        .chatbot-toolbar {
+            display: flex;
+            gap: 6px;
+            padding: 10px 9px;
+            background: #ffffff;
+            border-bottom: 1px solid #ececf3;
+        }
+
+        .chat-toolbar-btn {
+            flex: 1;
+            min-width: 0;
+            padding: 9px 4px;
+            border: 1px solid #dedcf5;
+            border-radius: 8px;
+            background: #f5f3ff;
+            color: #5145d9;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .chat-toolbar-btn:hover {
+            background: #5145d9;
+            color: white;
+        }
+
+        /* Clear History Button */
+        .clear-history-btn {
+            border-color: #f4c9ce;
+            background: #fff3f4;
+            color: #c62836;
+        }
+
+        .clear-history-btn:hover {
+            background: #c62836;
+            border-color: #c62836;
+            color: white;
+        }
+
+        .chat-toolbar-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Chat History */
+        .chat-history {
+            max-height: 155px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #ffffff;
+            border-bottom: 1px solid #ececf3;
+        }
+
+        .chat-history-heading {
+            margin-bottom: 9px;
+            color: #29265f;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .chat-history-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 7px;
+        }
+
+        .chat-history-open {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 9px;
+            border: 1px solid #ececf3;
+            border-radius: 7px;
+            background: #fafaff;
+            color: #30334a;
+            text-align: left;
+            font-size: 12px;
+            cursor: pointer;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chat-history-open:hover {
+            border-color: #5145d9;
+            background: #f2f0ff;
+        }
+
+        .chat-history-delete {
+            border: none;
+            border-radius: 7px;
+            padding: 7px 9px;
+            background: #fff0f1;
+            color: #c62836;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .chat-history-delete:hover {
+            background: #ffe0e3;
+        }
+
+        .empty-history {
+            color: #888;
+            font-size: 12px;
+            padding: 8px 0;
+        }
+
         /* Scrollable Messages */
         .chatbot-messages {
             flex: 1 1 auto;
@@ -491,7 +601,6 @@
                 max-height: calc(100vh - 110px);
             }
         }
-
     </style>
 </head>
 
@@ -566,7 +675,6 @@
                    title="View My Profile">
 
                     <span class="profile-icon">👤</span>
-
                     <strong>My Profile</strong>
 
                 </a>
@@ -634,15 +742,15 @@
 
     </main>
 
-
     <!-- =================================
-         RESOLVEX AI CHATBOT HTML
+         RESOLVEX AI CHATBOT
     ================================== -->
 
     <section class="chatbot-panel"
              id="chatbotPanel"
              aria-label="ResolveX AI support chat">
 
+        <!-- Chat Header -->
         <div class="chatbot-header">
 
             <div class="chatbot-heading">
@@ -659,7 +767,48 @@
 
         </div>
 
-        <!-- Conversation Area -->
+        <!-- Chat Actions -->
+        <div class="chatbot-toolbar">
+
+            <button type="button"
+                    id="newChatButton"
+                    class="chat-toolbar-btn">
+                + New Chat
+            </button>
+
+            <button type="button"
+                    id="historyButton"
+                    class="chat-toolbar-btn">
+                Chat History
+            </button>
+
+            <button type="button"
+                    id="clearHistoryButton"
+                    class="chat-toolbar-btn clear-history-btn"
+                    title="Delete all your AI conversations">
+                Clear History
+            </button>
+
+        </div>
+
+        <!-- Previous Conversations -->
+        <div class="chat-history"
+             id="chatHistory"
+             style="display: none;">
+
+            <div class="chat-history-heading">
+                Previous Conversations
+            </div>
+
+            <div id="conversationList">
+                <p class="empty-history">
+                    No previous conversations.
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Conversation Messages -->
         <div class="chatbot-messages"
              id="chatbotMessages"
              aria-live="polite">
@@ -699,40 +848,33 @@
             id="chatbotLauncher"
             aria-label="Open ResolveX AI assistant"
             title="Chat with ResolveX AI">
-
         &#128172;
-
     </button>
-
 
     <!-- =================================
          RESOLVEX AI CHATBOT JAVASCRIPT
     ================================== -->
 
     <script>
-
         (() => {
 
-            const panel =
-                document.getElementById("chatbotPanel");
+            const panel = document.getElementById("chatbotPanel");
+            const launcher = document.getElementById("chatbotLauncher");
+            const closeButton = document.getElementById("chatbotClose");
 
-            const launcher =
-                document.getElementById("chatbotLauncher");
+            const messages = document.getElementById("chatbotMessages");
+            const input = document.getElementById("chatbotInput");
+            const sendButton = document.getElementById("chatbotSend");
 
-            const closeButton =
-                document.getElementById("chatbotClose");
+            const newChatButton = document.getElementById("newChatButton");
+            const historyButton = document.getElementById("historyButton");
+            const clearHistoryButton =
+                document.getElementById("clearHistoryButton");
 
-            const messages =
-                document.getElementById("chatbotMessages");
+            const historyPanel = document.getElementById("chatHistory");
+            const conversationList = document.getElementById("conversationList");
 
-            const input =
-                document.getElementById("chatbotInput");
-
-            const sendButton =
-                document.getElementById("chatbotSend");
-
-
-            // Spring Security CSRF details
+            // CSRF configuration
             const csrfToken =
                 document.querySelector('meta[name="_csrf"]')?.content;
 
@@ -740,26 +882,58 @@
                 document.querySelector('meta[name="_csrf_header"]')?.content
                 || "X-CSRF-TOKEN";
 
+            let currentConversationId = null;
+            let requestInProgress = false;
+            let historyOpen = false;
 
-            // Open chatbot
-            launcher.addEventListener("click", () => {
+            // Common API request function
+            function apiFetch(url, options = {}) {
 
-                panel.classList.add("open");
+                const headers = new Headers(options.headers || {});
 
-                input.focus();
+                if (options.method &&
+                    options.method.toUpperCase() !== "GET" &&
+                    csrfToken) {
 
-            });
+                    headers.set(csrfHeader, csrfToken);
+                }
 
+                if (options.body && !headers.has("Content-Type")) {
+                    headers.set("Content-Type", "application/json");
+                }
 
-            // Close chatbot
-            closeButton.addEventListener("click", () => {
+                return fetch(url, {
+                    ...options,
+                    headers,
+                    credentials: "same-origin"
+                }).then(async response => {
 
-                panel.classList.remove("open");
+                    const result = await response.json().catch(() => ({}));
 
-            });
+                    if (!response.ok) {
+                        throw new Error(
+                            result.error ||
+                            result.message ||
+                            `Request failed (${response.status})`
+                        );
+                    }
 
+                    return result;
+                });
+            }
 
-            // Add chat message
+            // Display welcome message
+            function showWelcomeMessage() {
+
+                messages.innerHTML = "";
+
+                addMessage(
+                    "Hi! I'm your ResolveX AI assistant. Describe your IT issue, and I'll guide you through some troubleshooting steps.",
+                    "bot"
+                );
+            }
+
+            // Add a message to the chat window
             function addMessage(content, sender, isHtml = false) {
 
                 const message = document.createElement("div");
@@ -767,13 +941,9 @@
                 message.className = `chat-message ${sender}`;
 
                 if (isHtml) {
-
                     message.innerHTML = content;
-
                 } else {
-
                     message.textContent = content;
-
                 }
 
                 messages.appendChild(message);
@@ -781,81 +951,55 @@
                 messages.scrollTop = messages.scrollHeight;
 
                 return message;
-
             }
 
-
-            // Escape HTML for safe AI response formatting
+            // Escape HTML to prevent unsafe content rendering
             function escapeHtml(value) {
 
-                return value.replace(/[&<>"']/g, character => ({
-
+                return String(value ?? "").replace(/[&<>"']/g, character => ({
                     "&": "&amp;",
                     "<": "&lt;",
                     ">": "&gt;",
                     '"': "&quot;",
                     "'": "&#39;"
-
                 })[character]);
-
             }
 
-
-            // Format AI Markdown response
+            // Format AI response
             function formatAiResponse(rawText) {
 
                 const escaped = escapeHtml(rawText || "");
-
-                const lines = escaped
-                    .replace(/\r/g, "")
-                    .split("\n");
+                const lines = escaped.replace(/\r/g, "").split("\n");
 
                 const output = [];
-
                 let listType = null;
-
 
                 function closeList() {
 
                     if (listType) {
-
                         output.push(`</${listType}>`);
-
                         listType = null;
-
                     }
-
                 }
-
 
                 for (const originalLine of lines) {
 
                     const line = originalLine.trim();
 
                     if (!line) {
-
                         closeList();
-
                         continue;
-
                     }
 
-                    const heading =
-                        line.match(/^(#{1,4})\s+(.+)$/);
-
-                    const bullet =
-                        line.match(/^[-*]\s+(.+)$/);
-
-                    const numbered =
-                        line.match(/^\d+[.)]\s+(.+)$/);
-
+                    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+                    const bullet = line.match(/^[-*]\s+(.+)$/);
+                    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
 
                     if (heading) {
 
                         closeList();
 
-                        const level =
-                            Math.min(heading[1].length + 1, 4);
+                        const level = Math.min(heading[1].length + 1, 4);
 
                         output.push(
                             `<h${level}>${heading[2]}</h${level}>`
@@ -872,7 +1016,6 @@
                             listType = nextType;
 
                             output.push(`<${listType}>`);
-
                         }
 
                         output.push(
@@ -884,45 +1027,286 @@
                         closeList();
 
                         output.push(`<p>${line}</p>`);
-
                     }
-
                 }
 
                 closeList();
 
-
                 return output.join("")
-
                     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-
                     .replace(/\*(.+?)\*/g, "<strong>$1</strong>")
-
                     .replace(/`([^`]+)`/g, "<code>$1</code>");
-
             }
 
+            // Start a new chat without creating a database record
+            function createConversation() {
 
-            // Send employee message to AI API
+                if (requestInProgress) {
+                    return;
+                }
+
+                currentConversationId = null;
+
+                showWelcomeMessage();
+
+                historyOpen = false;
+                historyPanel.style.display = "none";
+
+                historyButton.textContent = "Chat History";
+
+                input.value = "";
+                input.focus();
+            }
+
+            // Load all previous conversations
+            async function loadConversations() {
+
+                const conversations = await apiFetch(
+                    "/api/ai/conversations"
+                );
+
+                conversationList.innerHTML = "";
+
+                if (!Array.isArray(conversations) ||
+                    conversations.length === 0) {
+
+                    const empty = document.createElement("p");
+
+                    empty.className = "empty-history";
+
+                    empty.textContent = "No previous conversations.";
+
+                    conversationList.appendChild(empty);
+
+                    return conversations;
+                }
+
+                conversations.forEach(conversation => {
+
+                    const row = document.createElement("div");
+
+                    row.className = "chat-history-item";
+
+                    // Open conversation button
+                    const openButton = document.createElement("button");
+
+                    openButton.type = "button";
+
+                    openButton.className = "chat-history-open";
+
+                    openButton.textContent =
+                        conversation.title || "New Chat";
+
+                    openButton.title =
+                        conversation.title || "New Chat";
+
+                    openButton.addEventListener("click", () => {
+                        loadConversation(conversation.id);
+                    });
+
+                    // Delete conversation button
+                    const deleteButton = document.createElement("button");
+
+                    deleteButton.type = "button";
+
+                    deleteButton.className = "chat-history-delete";
+
+                    deleteButton.textContent = "Delete";
+
+                    deleteButton.title = "Delete conversation";
+
+                    deleteButton.addEventListener("click", () => {
+                        deleteConversation(conversation.id);
+                    });
+
+                    row.append(openButton, deleteButton);
+
+                    conversationList.appendChild(row);
+                });
+
+                return conversations;
+            }
+
+            // Load messages from a selected conversation
+            async function loadConversation(conversationId) {
+
+                try {
+
+                    const savedMessages = await apiFetch(
+                        `/api/ai/conversations/${conversationId}/messages`
+                    );
+
+                    currentConversationId = conversationId;
+
+                    messages.innerHTML = "";
+
+                    if (!savedMessages.length) {
+
+                        showWelcomeMessage();
+
+                    } else {
+
+                        savedMessages.forEach(saved => {
+
+                            if (saved.role === "User") {
+
+                                addMessage(saved.content, "user");
+
+                            } else {
+
+                                addMessage(
+                                    formatAiResponse(saved.content),
+                                    "bot",
+                                    true
+                                );
+                            }
+                        });
+                    }
+
+                    historyOpen = false;
+                    historyPanel.style.display = "none";
+
+                    historyButton.textContent = "Chat History";
+
+                    messages.scrollTop = messages.scrollHeight;
+
+                    input.focus();
+
+                } catch (error) {
+
+                    window.alert(
+                        `Unable to load this conversation: ${error.message}`
+                    );
+                }
+            }
+
+            // Delete a single conversation
+            async function deleteConversation(conversationId) {
+
+                if (requestInProgress) {
+                    return;
+                }
+
+                if (!window.confirm(
+                    "Delete this conversation permanently?"
+                )) {
+                    return;
+                }
+
+                try {
+
+                    await apiFetch(
+                        `/api/ai/conversations/${conversationId}`,
+                        { method: "DELETE" }
+                    );
+
+                    if (currentConversationId === conversationId) {
+
+                        currentConversationId = null;
+
+                        showWelcomeMessage();
+                    }
+
+                    await loadConversations();
+
+                } catch (error) {
+
+                    window.alert(
+                        `Could not delete conversation: ${error.message}`
+                    );
+                }
+            }
+
+            // Clear all chat history belonging to the logged-in employee
+            async function clearAllChatHistory() {
+
+                if (requestInProgress) {
+                    return;
+                }
+
+                try {
+
+                    // First check whether chat history exists
+                    const conversations = await apiFetch(
+                        "/api/ai/conversations"
+                    );
+
+                    // If no conversations exist, stop here
+                    if (!Array.isArray(conversations) ||
+                        conversations.length === 0) {
+
+                        window.alert(
+                            "There is no chat history to clear."
+                        );
+
+                        return;
+                    }
+
+                    // Ask for confirmation only if history exists
+                    const confirmed = window.confirm(
+                        "Are you sure you want to permanently delete ALL your AI chat history? This action cannot be undone."
+                    );
+
+                    if (!confirmed) {
+                        return;
+                    }
+
+                    clearHistoryButton.disabled = true;
+                    clearHistoryButton.textContent = "Clearing...";
+
+                    await apiFetch(
+                        "/api/ai/conversations",
+                        { method: "DELETE" }
+                    );
+
+                    // Reset the currently selected conversation
+                    currentConversationId = null;
+
+                    // Display a fresh welcome message
+                    showWelcomeMessage();
+
+                    // Clear the input field
+                    input.value = "";
+
+                    // Refresh the conversation list
+                    await loadConversations();
+
+                    window.alert(
+                        "All your AI chat history has been cleared successfully."
+                    );
+
+                    input.focus();
+
+                } catch (error) {
+
+                    window.alert(
+                        `Unable to clear chat history: ${error.message}`
+                    );
+
+                } finally {
+
+                    clearHistoryButton.disabled = false;
+                    clearHistoryButton.textContent = "Clear History";
+                }
+            }
+
+            // Send a message to ResolveX AI
             async function sendMessage() {
 
                 const messageText = input.value.trim();
 
-                if (!messageText || sendButton.disabled) {
-
+                if (!messageText || requestInProgress) {
                     return;
-
                 }
 
-
-                addMessage(messageText, "user");
-
-                input.value = "";
+                requestInProgress = true;
 
                 sendButton.disabled = true;
 
+                input.value = "";
 
-                // Loading indicator
+                addMessage(messageText, "user");
+
                 const typing = document.createElement("div");
 
                 typing.className = "chatbot-typing";
@@ -933,102 +1317,135 @@
 
                 messages.scrollTop = messages.scrollHeight;
 
-
                 try {
 
-                    const headers = {
+                    // Create conversation only when first message is sent
+                    if (!currentConversationId) {
 
-                        "Content-Type": "application/json"
+                        const conversation = await apiFetch(
+                            "/api/ai/conversations",
+                            { method: "POST" }
+                        );
 
-                    };
-
-
-                    // Attach CSRF token
-                    if (csrfToken) {
-
-                        headers[csrfHeader] = csrfToken;
-
+                        currentConversationId = conversation.id;
                     }
 
-
-                    const response = await fetch("/api/ai/chat", {
-
-                        method: "POST",
-
-                        headers: headers,
-
-                        credentials: "same-origin",
-
-                        body: JSON.stringify({
-
-                            message: messageText
-
-                        })
-
-                    });
-
-
-                    const result =
-                        await response.json().catch(() => ({}));
-
+                    // Send message to selected conversation
+                    const result = await apiFetch(
+                        `/api/ai/conversations/${currentConversationId}/messages`,
+                        {
+                            method: "POST",
+                            body: JSON.stringify({
+                                message: messageText
+                            })
+                        }
+                    );
 
                     typing.remove();
 
-
-                    if (!response.ok) {
-
-                        throw new Error(
-                            result.error ||
-                            result.message ||
-                            `Request failed (${response.status})`
-                        );
-
-                    }
-
-
-                    // Display formatted AI response
                     addMessage(
-
                         formatAiResponse(
                             result.response ||
                             "I couldn't generate a response. Please try again."
                         ),
-
                         "bot",
-
                         true
-
                     );
 
+                    await loadConversations();
 
                 } catch (error) {
 
                     typing.remove();
 
                     addMessage(
-
-                        `Sorry, I couldn't reach the AI assistant. ${error.message} Please try again or create a support ticket.`,
-
+                        `Sorry, I couldn't reach the AI assistant. ${error.message} Please try again.`,
                         "bot"
-
                     );
 
                 } finally {
 
+                    requestInProgress = false;
+
                     sendButton.disabled = false;
 
                     input.focus();
-
                 }
-
             }
 
+            // Open chatbot
+            launcher.addEventListener("click", async () => {
 
-            // Send button click
+                panel.classList.add("open");
+
+                input.focus();
+
+                try {
+
+                    await loadConversations();
+
+                } catch (error) {
+
+                    console.error(
+                        "Unable to load chat history:",
+                        error
+                    );
+                }
+            });
+
+            // Close chatbot
+            closeButton.addEventListener("click", () => {
+
+                panel.classList.remove("open");
+            });
+
+            // New Chat button
+            newChatButton.addEventListener("click", createConversation);
+
+            // Chat History / Back to Chat button
+            historyButton.addEventListener("click", async () => {
+
+                if (!historyOpen) {
+
+                    try {
+
+                        await loadConversations();
+
+                        historyOpen = true;
+
+                        historyPanel.style.display = "block";
+
+                        historyButton.textContent = "Back to Chat";
+
+                    } catch (error) {
+
+                        window.alert(
+                            `Unable to load chat history: ${error.message}`
+                        );
+                    }
+
+                } else {
+
+                    historyOpen = false;
+
+                    historyPanel.style.display = "none";
+
+                    historyButton.textContent = "Chat History";
+
+                    input.focus();
+                }
+            });
+
+            // Clear History button
+            clearHistoryButton.addEventListener(
+                "click",
+                clearAllChatHistory
+            );
+
+            // Send button
             sendButton.addEventListener("click", sendMessage);
 
-
-            // Enter to send, Shift + Enter for a new line
+            // Enter sends; Shift + Enter creates a new line
             input.addEventListener("keydown", event => {
 
                 if (event.key === "Enter" && !event.shiftKey) {
@@ -1036,15 +1453,11 @@
                     event.preventDefault();
 
                     sendMessage();
-
                 }
-
             });
 
         })();
-
     </script>
 
 </body>
-
 </html>

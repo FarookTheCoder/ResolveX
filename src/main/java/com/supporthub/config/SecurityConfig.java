@@ -26,14 +26,16 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
 
                 .requestMatchers(
-                    "/", "/register", "/login",
+                    "/", "/login",
+                    "/invite/**",
 
-                    // Public access for password reset and OTP pages.
+                    // Password reset and OTP pages
                     "/forgot-password",
                     "/send-otp",
                     "/verify-otp",
                     "/reset-password",
 
+                    // Static resources
                     "/css/**", "/js/**", "/images/**",
                     "/error"
                 ).permitAll()
@@ -46,7 +48,7 @@ public class SecurityConfig {
                 .requestMatchers("/agent/**")
                 .hasRole("SUPPORT_AGENT")
 
-                // EMPLOYEE dashboard access
+                // EMPLOYEE access
                 .requestMatchers("/employee/**")
                 .hasRole("EMPLOYEE")
 
