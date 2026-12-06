@@ -12,7 +12,7 @@ public interface UserService {
     User registerUser(User user);
 
     // Creates a new admin account.
-    User createAdmin(User user);
+    User createAdmin(String fullName, String email, String password, String skills);
 
     // Retrieves a user using their unique ID.
     Optional<User> getUserById(Long id);

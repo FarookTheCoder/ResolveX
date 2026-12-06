@@ -106,11 +106,15 @@ public class AIChatController {
 
 		if (message == null || message.isBlank()) {
 			return ResponseEntity.badRequest()
-					.body(Map.of(
-							"error",
-							"Please enter a question."
-							));
+					.body(Map.of("error", "Please enter a question."));
 		}
+
+        if (message.length() > 2000) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "error",
+                            "Your message cannot exceed 2000 characters."));
+        }
 
 		Long userId = getLoggedInUserId(authentication);
 
@@ -125,6 +129,22 @@ public class AIChatController {
 						)
 				);
 	}
+
+    // Delete one conversation belonging to the logged-in employee.
+    @DeleteMapping("/conversations/{conversationId}")
+    public ResponseEntity<?> deleteConversation(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
+
+        Long userId = getLoggedInUserId(authentication);
+
+        aiChatService.deleteConversation(conversationId, userId);
+
+        return ResponseEntity.ok(
+                Map.of("message", "Conversation deleted successfully.")
+        );
+    }
+
 
 	// Deletes all AI chat history belonging to the logged-in employee
 	@DeleteMapping("/conversations")

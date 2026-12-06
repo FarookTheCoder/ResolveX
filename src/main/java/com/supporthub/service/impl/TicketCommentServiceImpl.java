@@ -23,7 +23,7 @@ public class TicketCommentServiceImpl implements TicketCommentService {
 
     @Override
     public List<TicketComment> getCommentsByTicket(Long ticketId) {
-        return commentRepository.findByTicketId(ticketId);
+        return commentRepository.findByTicketIdOrderByCreatedAtAscIdAsc(ticketId);
     }
 
     @Override

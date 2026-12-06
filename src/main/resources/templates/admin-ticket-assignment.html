@@ -597,6 +597,7 @@
                         <td>
 
                             <form class="assign-form"
+                                  th:if="${ticket.status.name() != 'RESOLVED' and ticket.status.name() != 'CLOSED'}"
                                   th:action="@{/admin/tickets/{id}/assign(id=${ticket.id})}"
                                   method="post">
 
@@ -622,6 +623,10 @@
                                 </button>
 
                             </form>
+
+                            <span th:if="${ticket.status.name() == 'RESOLVED' or ticket.status.name() == 'CLOSED'}">
+                                Finalized — reassignment unavailable
+                            </span>
 
                         </td>
 

@@ -1,4 +1,3 @@
-
 package com.supporthub.controller;
 
 import java.util.List;
@@ -209,9 +208,28 @@ public class AgentTicketController {
                     "You are not authorized to comment on this ticket");
         }
 
+        // Prevent comments on closed tickets.
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Comments cannot be added to a closed ticket.");
+
+            return "redirect:/agent/tickets/" + ticketId + "/comments";
+        }
+
+        // Prevent empty comments.
         if (commentText == null || commentText.trim().isEmpty()) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage", "Comment cannot be empty.");
+
+            return "redirect:/agent/tickets/" + ticketId + "/comments";
+        }
+
+        // Prevent comments longer than 2000 characters.
+        if (commentText.trim().length() > 2000) {
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Comment cannot exceed 2000 characters.");
 
             return "redirect:/agent/tickets/" + ticketId + "/comments";
         }
@@ -262,9 +280,19 @@ public class AgentTicketController {
                     "You are not authorized to add internal notes to this ticket");
         }
 
+        // Prevent empty internal notes.
         if (noteText == null || noteText.trim().isEmpty()) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage", "Internal note cannot be empty.");
+
+            return "redirect:/agent/tickets/" + ticketId + "/comments";
+        }
+
+        // Prevent internal notes longer than 2000 characters.
+        if (noteText.trim().length() > 2000) {
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Internal note cannot exceed 2000 characters.");
 
             return "redirect:/agent/tickets/" + ticketId + "/comments";
         }
@@ -304,7 +332,6 @@ public class AgentTicketController {
                     "You are not authorized to update this ticket");
         }
 
-        // Store previous status for Audit Log
         TicketStatus previousStatus = ticket.getStatus();
 
         // Prevent updating the ticket with the same status again
@@ -314,6 +341,28 @@ public class AgentTicketController {
                     "errorMessage",
                     "This ticket is already " + status
                     + ". You have already updated this status. No further update is required.");
+
+            return "redirect:/agent/tickets";
+        }
+
+        // Prevent agents from modifying resolved or closed tickets
+        if (previousStatus == TicketStatus.RESOLVED
+                || previousStatus == TicketStatus.CLOSED) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Resolved or closed tickets cannot be modified by agents.");
+
+            return "redirect:/agent/tickets";
+        }
+
+        // Agents can only move tickets to IN_PROGRESS or RESOLVED
+        if (status != TicketStatus.IN_PROGRESS
+                && status != TicketStatus.RESOLVED) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Agents can only change ticket status to IN_PROGRESS or RESOLVED.");
 
             return "redirect:/agent/tickets";
         }
@@ -329,13 +378,12 @@ public class AgentTicketController {
             return "redirect:/agent/tickets";
         }
 
-        if (previousStatus == TicketStatus.RESOLVED
-                && (status == TicketStatus.ASSIGNED
-                || status == TicketStatus.IN_PROGRESS)) {
+        // Keep stored resolution notes within the supported field limit.
+        if (resolutionNote != null && resolutionNote.trim().length() > 2000) {
 
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
-                    "This ticket has already been resolved. You cannot move it back to an earlier status.");
+                    "Resolution note cannot exceed 2000 characters.");
 
             return "redirect:/agent/tickets";
         }
@@ -363,21 +411,10 @@ public class AgentTicketController {
             return "redirect:/agent/tickets";
         }
 
-        if (status == TicketStatus.REOPENED) {
-            throw new AccessDeniedException(
-                    "Only employees can reopen tickets.");
-        }
-
-        if (status == TicketStatus.CLOSED) {
-            throw new AccessDeniedException(
-                    "Only employees can close tickets.");
-        }
-
         if (resolutionNote != null && !resolutionNote.trim().isEmpty()) {
             ticket.setResolutionNote(resolutionNote.trim());
         }
 
-        // Update ticket status and resolution information
         ticketService.updateTicketStatus(ticketId, status, agent.getId());
 
         // Notify employee when ticket is resolved

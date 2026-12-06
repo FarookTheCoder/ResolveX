@@ -5,6 +5,7 @@ import com.supporthub.entity.Ticket;
 
 public interface TicketEscalationService {
 
-    void escalateTicket(Ticket ticket, String reason);
+    void escalateResponseSla(Ticket ticket, String reason);
 
+    void escalateResolutionSla(Ticket ticket, String reason);
 }

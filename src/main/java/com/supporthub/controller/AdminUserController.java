@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.supporthub.entity.AuditLog;
 import com.supporthub.entity.User;
+import com.supporthub.dto.AdminCreationRequest;
 import com.supporthub.enums.Role;
 import com.supporthub.service.AuditLogService;
 import com.supporthub.service.UserService;
@@ -15,6 +16,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -83,7 +86,7 @@ public class AdminUserController {
     @GetMapping("/create-admin")
     public String showCreateAdminPage(Model model) {
 
-        model.addAttribute("user", new User());
+        model.addAttribute("adminRequest", new AdminCreationRequest());
 
         return "admin-create-admin";
     }
@@ -92,14 +95,25 @@ public class AdminUserController {
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping("/create-admin")
     public String createAdmin(
-            @ModelAttribute("user") User user,
+            @Valid @ModelAttribute("adminRequest") AdminCreationRequest request,
+            BindingResult bindingResult,
             Model model,
             Authentication authentication,
             RedirectAttributes redirectAttributes) {
 
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("errorMessage",
+                    bindingResult.getAllErrors().get(0).getDefaultMessage());
+            return "admin-create-admin";
+        }
+
         try {
 
-            User createdAdmin = userService.createAdmin(user);
+            User createdAdmin = userService.createAdmin(
+                    request.getFullName(),
+                    request.getEmail(),
+                    request.getPassword(),
+                    request.getSkills());
 
             AuditLog auditLog = new AuditLog();
 
@@ -128,7 +142,6 @@ public class AdminUserController {
         } catch (IllegalArgumentException e) {
 
             model.addAttribute("errorMessage", e.getMessage());
-
             return "admin-create-admin";
         }
     }

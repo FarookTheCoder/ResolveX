@@ -164,13 +164,26 @@ public class DashboardController {
         model.addAttribute("isSuperAdmin",
                 user.getRole() == Role.SUPER_ADMIN);
 
-        // Escalated ticket statistics
-        model.addAttribute("escalatedTicketsCount",
-                ticketRepository.countByEscalatedTrueAndResolvedAtIsNull());
 
-        // Fetch unresolved escalated tickets
+        // Active ticket statuses for SLA and escalation tracking
+        List<TicketStatus> activeStatuses = List.of(
+                TicketStatus.CREATED,
+                TicketStatus.ASSIGNED,
+                TicketStatus.IN_PROGRESS,
+                TicketStatus.REOPENED
+        );
+
+        // Count active escalated tickets
+        model.addAttribute("escalatedTicketsCount",
+                ticketRepository.countByEscalatedTrueAndStatusIn(
+                        activeStatuses));
+
+        // Fetch active escalated tickets, newest escalation first
         List<Ticket> escalatedTickets =
-                ticketRepository.findByEscalatedTrueAndResolvedAtIsNullOrderByEscalatedAtDesc();
+                ticketRepository
+                        .findByEscalatedTrueAndStatusInOrderByEscalatedAtDesc(
+                                activeStatuses);
+
 
         // Fetch support agent names
         Map<Long, String> agentNames = new HashMap<>();

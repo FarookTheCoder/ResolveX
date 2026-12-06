@@ -1,3 +1,4 @@
+
 package com.supporthub.dto;
 
 import com.supporthub.enums.TicketPriority;
@@ -21,6 +22,7 @@ public class TicketRequest {
     private String title;
 
     @NotBlank(message = "Description is required")
+    @Size(max = 2000, message = "Description cannot exceed 2000 characters")
     private String description;
 
     @NotNull(message = "Ticket category is required")

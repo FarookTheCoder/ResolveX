@@ -141,6 +141,12 @@
             background: #116b56;
         }
 
+        .finalized-label {
+            color: #777;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
         .empty {
             text-align: center;
             color: #777;
@@ -240,26 +246,41 @@
                     <!-- Assign Support Agent -->
                     <td>
 
-                        <form th:action="@{/admin/tickets/{id}/assign(id=${ticket.id})}"
-                              method="post">
+                        <!-- Assignment is available only for active tickets -->
+                        <div th:if="${ticket.status.name() != 'RESOLVED'
+                                     and ticket.status.name() != 'CLOSED'}">
 
-                            <select name="agentId" required>
+                            <form th:action="@{/admin/tickets/{id}/assign(id=${ticket.id})}"
+                                  method="post">
 
-                                <option value="">Select Agent</option>
+                                <select name="agentId" required>
 
-                                <option th:each="agent : ${agents}"
-                                        th:value="${agent.id}"
-                                        th:text="${agent.fullName}"
-                                        th:selected="${ticket.assignedAgentId == agent.id}">
-                                </option>
+                                    <option value="">Select Agent</option>
 
-                            </select>
+                                    <option th:each="agent : ${agents}"
+                                            th:value="${agent.id}"
+                                            th:text="${agent.fullName}"
+                                            th:selected="${ticket.assignedAgentId == agent.id}">
+                                    </option>
 
-                            <button type="submit">
-                                Assign
-                            </button>
+                                </select>
 
-                        </form>
+                                <button type="submit">
+                                    Assign
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                        <!-- Display finalized status instead of assignment form -->
+                        <span class="finalized-label"
+                              th:if="${ticket.status.name() == 'RESOLVED'
+                                      or ticket.status.name() == 'CLOSED'}">
+
+                            Ticket Finalized
+
+                        </span>
 
                     </td>
 

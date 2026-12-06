@@ -27,81 +27,82 @@ import org.springframework.web.bind.annotation.RequestParam;
 @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 public class AdminEmployeeController {
 
-    private final UserService userService;
-    private final AuditLogService auditLogService;
+	private final UserService userService;
+	private final AuditLogService auditLogService;
 
-    // View all employees
-    @GetMapping
-    public String viewAllEmployees(Model model) {
+	// View all employees
+	@GetMapping
+	public String viewAllEmployees(Model model) {
 
-        List<User> employees = userService.getAllUsers()
-                .stream()
-                .filter(user -> user.getRole() == Role.EMPLOYEE)
-                .toList();
+		List<User> employees = userService.getAllUsers()
+				.stream()
+				.filter(user -> user.getRole() == Role.EMPLOYEE)
+				.toList();
 
-        model.addAttribute("employees", employees);
+		model.addAttribute("employees", employees);
 
-        return "admin-employees";
-    }
+		return "admin-employees";
+	}
 
-    // Activate or deactivate employee
-    @PostMapping("/{id}/status")
-    public String updateEmployeeStatus(
-            @PathVariable Long id,
-            @RequestParam boolean active,
-            Authentication authentication) {
+	// Activate or deactivate employee
+	@PostMapping("/{id}/status")
+	public String updateEmployeeStatus(
+			@PathVariable Long id,
+			@RequestParam boolean active,
+			Authentication authentication) {
 
-        User employee = userService.getUserById(id)
-                .orElseThrow(() ->
-                new RuntimeException("Employee not found"));
+		User employee = userService.getUserById(id)
+				.orElseThrow(() ->
+				new RuntimeException("Employee not found"));
 
-        // Only allow employee account status changes
-        if (employee.getRole() != Role.EMPLOYEE) {
-            throw new IllegalArgumentException(
-                    "Invalid employee account");
-        }
+		// Only allow employee account status changes
+		if (employee.getRole() != Role.EMPLOYEE) {
+			throw new IllegalArgumentException(
+					"Invalid employee account");
+		}
 
-        // Capture previous status
-        boolean previousStatus = employee.isActive();
+		// Capture previous status
+		boolean previousStatus = employee.isActive();
 
-        // Update employee status
-        userService.updateUserStatus(id, active);
+		// Update employee status
+		userService.updateUserStatus(id, active);
 
-        // Create audit log only when status changes
-        if (previousStatus != active) {
+		// Create audit log only when status changes
+		if (previousStatus != active) {
 
-            AuditLog auditLog = new AuditLog();
+			AuditLog auditLog = new AuditLog();
 
-            User currentUser = userService
-                    .getUserByEmail(authentication.getName())
-                    .orElseThrow(() ->
-                    new RuntimeException("Logged-in user not found"));
+			User currentUser = userService
+					.getUserByEmail(authentication.getName())
+					.orElseThrow(() ->
+					new RuntimeException("Logged-in user not found"));
 
-            auditLog.setUserId(currentUser.getId());
-            auditLog.setUserName(currentUser.getFullName());
-            auditLog.setUserRole(currentUser.getRole().name());
+			auditLog.setUserId(currentUser.getId());
+			auditLog.setUserName(currentUser.getFullName());
+			auditLog.setUserRole(currentUser.getRole().name());
 
-            auditLog.setAction(
-                    active
-                    ? "USER_ACTIVATED"
-                    : "USER_DEACTIVATED"
-            );
+			auditLog.setAction(
+					active
+					? "USER_ACTIVATED"
+							: "USER_DEACTIVATED"
+					);
 
-            auditLog.setEntityType("USER");
-            auditLog.setEntityId(employee.getId());
+			auditLog.setEntityType("USER");
+			auditLog.setEntityId(employee.getId());
 
-            auditLog.setDescription(
-                    currentUser.getFullName()
-                    + " (" + currentUser.getRole().name() + ") "
-                    + (active ? "activated" : "deactivated")
-                    + " the account of "
-                    + employee.getFullName()
-                    + " (" + employee.getEmail() + ")."
-            );
+			auditLog.setDescription(
+					currentUser.getFullName()
+					+ " (" + currentUser.getRole().name() + ") "
+					+ (active ? "activated" : "deactivated")
+					+ " the account of "
+					+ employee.getFullName()
+					+ " (" + employee.getEmail() + ")."
+					);
 
-            auditLogService.saveLog(auditLog);
-        }
 
-        return "redirect:/admin/employees";
-    }
+			auditLogService.saveLog(auditLog);
+		}
+
+		return "redirect:/admin/employees";
+	}
 }

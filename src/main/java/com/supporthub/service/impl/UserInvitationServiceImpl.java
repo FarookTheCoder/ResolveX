@@ -15,6 +15,8 @@ import com.supporthub.enums.Role;
 import com.supporthub.repository.UserInvitationRepository;
 import com.supporthub.repository.UserRepository;
 import com.supporthub.service.UserInvitationService;
+import com.supporthub.validation.PasswordRules;
+import com.supporthub.validation.UserInputRules;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,11 +38,7 @@ public class UserInvitationServiceImpl implements UserInvitationService {
     public UserInvitation createInvitation(
             String email, Role role, Long createdBy, Role inviterRole) {
 
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Email is required.");
-        }
-
-        email = email.trim().toLowerCase();
+        email = UserInputRules.normalizeEmail(email);
 
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException(
@@ -111,14 +109,8 @@ public class UserInvitationServiceImpl implements UserInvitationService {
 
         UserInvitation invitation = getValidInvitation(token);
 
-        if (fullName == null || fullName.isBlank()) {
-            throw new IllegalArgumentException("Full name is required.");
-        }
-
-        if (password == null || password.length() < 8) {
-            throw new IllegalArgumentException(
-                    "Password must contain at least 8 characters.");
-        }
+        fullName = UserInputRules.normalizeFullName(fullName);
+        PasswordRules.validate(password);
 
         if (userRepository.existsByEmail(invitation.getEmail())) {
             throw new IllegalArgumentException(
@@ -126,7 +118,7 @@ public class UserInvitationServiceImpl implements UserInvitationService {
         }
 
         User user = new User();
-        user.setFullName(fullName.trim());
+        user.setFullName(fullName);
         user.setEmail(invitation.getEmail());
         user.setPassword(passwordEncoder.encode(password));
         user.setRole(invitation.getRole());

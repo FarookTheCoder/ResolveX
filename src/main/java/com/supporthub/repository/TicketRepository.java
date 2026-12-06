@@ -1,3 +1,4 @@
+
 package com.supporthub.repository;
 
 import java.time.LocalDateTime;
@@ -48,6 +49,8 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findByFirstResponseAtIsNullAndResponseDueAtBefore(
             LocalDateTime currentTime);
 
+    List<Ticket> findByResponseSlaBreachedTrueAndEscalatedFalseAndResolvedAtIsNull();
+
     // SLA resolution breach queries
     List<Ticket> findByResolvedAtIsNullAndResolutionDueAtBefore(
             LocalDateTime currentTime);
@@ -57,4 +60,21 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     // Count unresolved escalated tickets
     long countByEscalatedTrueAndResolvedAtIsNull();
+
+    // Active ticket statuses used for SLA monitoring
+    List<Ticket> findByStatusInAndResolutionDueAtBefore(
+            List<TicketStatus> statuses,
+            LocalDateTime currentTime);
+
+    // Response-breached active tickets
+    List<Ticket> findByResponseSlaBreachedTrueAndStatusIn(
+            List<TicketStatus> statuses);
+
+    // Active escalated tickets, newest escalation first
+    List<Ticket> findByEscalatedTrueAndStatusInOrderByEscalatedAtDesc(
+            List<TicketStatus> statuses);
+
+    // Count active escalated tickets
+    long countByEscalatedTrueAndStatusIn(
+            List<TicketStatus> statuses);
 }

@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,7 @@ public class AdminTicketController {
         List<User> agents = userService.getAllUsers()
                 .stream()
                 .filter(user -> user.getRole() == Role.SUPPORT_AGENT)
+                .filter(User::isActive)
                 .collect(Collectors.toList());
 
         model.addAttribute("tickets", tickets);
@@ -81,13 +83,10 @@ public class AdminTicketController {
 
         TicketPriority oldPriority = ticket.getPriority();
 
-        // Update only when the priority actually changes
         if (oldPriority != priority) {
 
-            // Update priority and recalculate SLA deadlines
             ticketService.updateTicketPriority(ticketId, priority);
 
-            // Record priority change in Audit Log
             AuditLog auditLog = new AuditLog();
 
             auditLog.setUserId(admin.getId());
@@ -128,7 +127,6 @@ public class AdminTicketController {
         User agent = userService.getUserById(agentId)
                 .orElseThrow(() -> new RuntimeException("Agent not found"));
 
-        // Create notification for assigned agent
         Notification notification = new Notification();
 
         notification.setUserId(agent.getId());
@@ -140,7 +138,6 @@ public class AdminTicketController {
 
         notificationService.createNotification(notification);
 
-        // Save ticket assignment in Audit Log
         AuditLog auditLog = new AuditLog();
 
         auditLog.setUserId(admin.getId());
@@ -158,7 +155,6 @@ public class AdminTicketController {
 
         auditLogService.saveLog(auditLog);
 
-     // Redirect to the page from which assignment was performed
         if ("assignment".equals(source)) {
             return "redirect:/admin/ticket-assignment";
         }
@@ -218,12 +214,27 @@ public class AdminTicketController {
     public String addInternalNote(
             @PathVariable Long ticketId,
             @RequestParam String note,
-            Authentication authentication) {
+            Authentication authentication,
+            RedirectAttributes redirectAttributes) {
 
         User admin = userService.getUserByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (note == null || note.isBlank()) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Internal note cannot be empty.");
+
+            return "redirect:/admin/tickets/" + ticketId + "/comments";
+        }
+
+        if (note.trim().length() > 2000) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Internal note cannot exceed 2000 characters.");
+
             return "redirect:/admin/tickets/" + ticketId + "/comments";
         }
 
@@ -237,6 +248,10 @@ public class AdminTicketController {
         internalNote.setNote(note.trim());
 
         internalNoteService.addNote(internalNote);
+
+        redirectAttributes.addFlashAttribute(
+                "successMessage",
+                "Internal note added successfully.");
 
         return "redirect:/admin/tickets/" + ticketId + "/comments";
     }

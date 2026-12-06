@@ -1,5 +1,20 @@
-
 package com.supporthub.controller;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.supporthub.dto.TicketRequest;
 import com.supporthub.entity.AuditLog;
@@ -22,22 +37,6 @@ import com.supporthub.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-import java.util.List;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 @Controller
 @RequestMapping("/employee/tickets")
 @RequiredArgsConstructor
@@ -50,6 +49,7 @@ public class TicketController {
     private final AuditLogService auditLogService;
     private final TicketHistoryService ticketHistoryService;
 
+    // Display Create Ticket Page
     @GetMapping("/new")
     public String showCreateTicketPage(Model model) {
 
@@ -60,6 +60,7 @@ public class TicketController {
         return "create-ticket";
     }
 
+    // Create New Ticket
     @PostMapping("/create")
     public String createTicket(
             @Valid @ModelAttribute("ticketRequest") TicketRequest request,
@@ -68,6 +69,10 @@ public class TicketController {
             Model model) {
 
         if (result.hasErrors()) {
+
+            model.addAttribute("categories", TicketCategory.values());
+            model.addAttribute("priorities", TicketPriority.values());
+
             return "create-ticket";
         }
 
@@ -75,6 +80,7 @@ public class TicketController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Ticket ticket = new Ticket();
+
         ticket.setTitle(request.getTitle());
         ticket.setDescription(request.getDescription());
         ticket.setCategory(request.getCategory());
@@ -83,18 +89,21 @@ public class TicketController {
 
         ticketService.createTicket(ticket);
 
-        // Notify Admin and Super Admin
+        // Notify active Admin and Super Admin users.
         List<User> admins = userService.getAllUsers()
                 .stream()
                 .filter(u -> u.getRole() == Role.ADMIN
                         || u.getRole() == Role.SUPER_ADMIN)
+                .filter(User::isActive)
                 .toList();
 
         for (User admin : admins) {
 
             Notification notification = new Notification();
+
             notification.setUserId(admin.getId());
             notification.setTicketId(ticket.getId());
+
             notification.setMessage(
                     "New ticket #" + ticket.getId()
                     + " has been raised by " + user.getFullName() + ".");
@@ -118,7 +127,6 @@ public class TicketController {
                 ticketService.getTicketsByUser(user.getId());
 
         model.addAttribute("tickets", tickets);
-
         model.addAttribute("totalTickets", tickets.size());
 
         model.addAttribute("resolvedTickets",
@@ -158,6 +166,7 @@ public class TicketController {
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
         if (!ticket.getCreatedBy().equals(user.getId())) {
+
             throw new org.springframework.security.access.AccessDeniedException(
                     "You are not allowed to view this ticket");
         }
@@ -184,8 +193,8 @@ public class TicketController {
         Ticket ticket = ticketService.getTicketById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        // Ensure employee can view only their own ticket history
         if (!ticket.getCreatedBy().equals(user.getId())) {
+
             throw new org.springframework.security.access.AccessDeniedException(
                     "You are not allowed to view this ticket history");
         }
@@ -193,7 +202,6 @@ public class TicketController {
         List<TicketHistory> history =
                 ticketHistoryService.getHistoryByTicket(ticketId);
 
-        // Retrieve actual names of users who changed ticket status
         Map<Long, String> changedByNames = new LinkedHashMap<>();
 
         for (TicketHistory entry : history) {
@@ -217,11 +225,13 @@ public class TicketController {
         return "ticket-history";
     }
 
+    // Employee Adds Comment
     @PostMapping("/{ticketId}/comments")
     public String addComment(
             @PathVariable Long ticketId,
             @RequestParam("comment") String commentText,
-            Authentication authentication) {
+            Authentication authentication,
+            RedirectAttributes redirectAttributes) {
 
         User user = userService.getUserByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -230,12 +240,39 @@ public class TicketController {
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
         if (!ticket.getCreatedBy().equals(user.getId())) {
+
             throw new org.springframework.security.access.AccessDeniedException(
                     "You are not allowed to comment on this ticket");
         }
 
+        // Prevent comments on closed tickets.
+        if (ticket.getStatus() == TicketStatus.CLOSED) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Comments cannot be added to a closed ticket.");
+
+            return "redirect:/employee/tickets/" + ticketId;
+        }
+
+        // Prevent empty comments.
         if (commentText == null || commentText.trim().isEmpty()) {
-            throw new IllegalArgumentException("Comment cannot be empty");
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Comment cannot be empty.");
+
+            return "redirect:/employee/tickets/" + ticketId;
+        }
+
+        // Prevent comments longer than 2000 characters.
+        if (commentText.trim().length() > 2000) {
+
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Comment cannot exceed 2000 characters.");
+
+            return "redirect:/employee/tickets/" + ticketId;
         }
 
         TicketComment ticketComment = new TicketComment();
@@ -246,13 +283,14 @@ public class TicketController {
 
         ticketCommentService.addComment(ticketComment);
 
-        // Notify assigned support agent
+        // Notify assigned support agent.
         if (ticket.getAssignedAgentId() != null) {
 
             Notification notification = new Notification();
 
             notification.setUserId(ticket.getAssignedAgentId());
             notification.setTicketId(ticketId);
+
             notification.setMessage(
                     "New comment on ticket #" + ticketId
                     + " from employee " + user.getFullName());
@@ -263,6 +301,7 @@ public class TicketController {
         return "redirect:/employee/tickets/" + ticketId;
     }
 
+    // Employee Reopens Closed Ticket
     @PostMapping("/{ticketId}/reopen")
     public String reopenTicket(
             @PathVariable Long ticketId,
@@ -273,6 +312,7 @@ public class TicketController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
+
             Ticket ticket = ticketService.getTicketById(ticketId)
                     .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
@@ -280,7 +320,7 @@ public class TicketController {
 
             ticketService.reopenClosedTicket(ticketId, user.getId());
 
-            // Save Audit Log
+            // Save Audit Log.
             AuditLog auditLog = new AuditLog();
 
             auditLog.setUserId(user.getId());
@@ -289,6 +329,7 @@ public class TicketController {
             auditLog.setAction("TICKET_REOPENED");
             auditLog.setEntityType("TICKET");
             auditLog.setEntityId(ticketId);
+
             auditLog.setDescription(
                     "Ticket #" + ticketId
                     + " reopened by Employee " + user.getFullName()
@@ -297,11 +338,12 @@ public class TicketController {
 
             auditLogService.saveLog(auditLog);
 
-            // Notify Admin and Super Admin
+            // Notify active Admin and Super Admin users.
             List<User> admins = userService.getAllUsers()
                     .stream()
                     .filter(u -> u.getRole() == Role.ADMIN
                             || u.getRole() == Role.SUPER_ADMIN)
+                    .filter(User::isActive)
                     .toList();
 
             for (User admin : admins) {
@@ -310,6 +352,7 @@ public class TicketController {
 
                 notification.setUserId(admin.getId());
                 notification.setTicketId(ticketId);
+
                 notification.setMessage(
                         "Ticket #" + ticketId
                         + " has been reopened by employee "
@@ -323,7 +366,7 @@ public class TicketController {
                     "Your ticket has been reopened successfully.");
 
         } catch (IllegalStateException |
-                 org.springframework.security.access.AccessDeniedException e) {
+                org.springframework.security.access.AccessDeniedException e) {
 
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
@@ -333,6 +376,7 @@ public class TicketController {
         return "redirect:/employee/tickets";
     }
 
+    // Employee Closes Resolved Ticket
     @PostMapping("/{ticketId}/close")
     public String closeTicket(
             @PathVariable Long ticketId,
@@ -346,11 +390,13 @@ public class TicketController {
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
         if (!ticket.getCreatedBy().equals(user.getId())) {
+
             throw new org.springframework.security.access.AccessDeniedException(
                     "You are not allowed to close this ticket");
         }
 
         if (ticket.getStatus() != TicketStatus.RESOLVED) {
+
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
                     "Only resolved tickets can be closed.");
@@ -363,7 +409,7 @@ public class TicketController {
         ticketService.updateTicketStatus(
                 ticketId, TicketStatus.CLOSED, user.getId());
 
-        // Save Audit Log
+        // Save Audit Log.
         AuditLog auditLog = new AuditLog();
 
         auditLog.setUserId(user.getId());
@@ -372,6 +418,7 @@ public class TicketController {
         auditLog.setAction("TICKET_CLOSED");
         auditLog.setEntityType("TICKET");
         auditLog.setEntityId(ticketId);
+
         auditLog.setDescription(
                 "Ticket #" + ticketId
                 + " closed by Employee " + user.getFullName()

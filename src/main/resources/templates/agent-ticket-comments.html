@@ -47,6 +47,73 @@
             margin-bottom: 7px;
         }
 
+        /* SLA Information */
+
+        .sla-card {
+            background: #f8f9ff;
+            border: 1px solid #e2e5f5;
+            border-radius: 12px;
+            padding: 22px;
+            margin: 25px 0;
+        }
+
+        .sla-card h4 {
+            color: #29245c;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .sla-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .sla-item {
+            background: white;
+            padding: 16px;
+            border-radius: 9px;
+            border: 1px solid #e5e8f0;
+        }
+
+        .sla-item label {
+            color: #697386;
+            font-size: 13px;
+            font-weight: 600;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .sla-item p {
+            color: #29245c;
+            font-weight: 700;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .sla-status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .sla-good {
+            background: #e5f7eb;
+            color: #176b35;
+        }
+
+        .sla-pending {
+            background: #fff4d6;
+            color: #805b00;
+        }
+
+        .sla-bad {
+            background: #fdeaea;
+            color: #a12626;
+        }
+
         .comment {
             border: 1px solid #e5e8f0;
             border-radius: 10px;
@@ -147,12 +214,17 @@
         }
 
         @media (max-width: 576px) {
+
             .conversation-card {
                 padding: 18px;
             }
 
             .container {
                 margin-top: 20px;
+            }
+
+            .sla-grid {
+                grid-template-columns: 1fr;
             }
         }
 
@@ -207,6 +279,110 @@
         </div>
 
 
+        <!-- SLA Information -->
+
+        <section class="sla-card">
+
+            <h4>SLA Information</h4>
+
+            <div class="sla-grid">
+
+                <!-- First Response Deadline -->
+
+                <div class="sla-item">
+
+                    <label>First Response Deadline</label>
+
+                    <p th:text="${ticket.responseDueAt != null
+                        ? #temporals.format(ticket.responseDueAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Available'}">
+                    </p>
+
+                    <span class="sla-status sla-bad"
+                          th:if="${ticket.responseSlaBreached == true}">
+                        Response SLA Breached
+                    </span>
+
+                    <span class="sla-status sla-good"
+                          th:if="${ticket.firstResponseAt != null
+                          and ticket.responseSlaBreached != true}">
+                        First Response Recorded
+                    </span>
+
+                    <span class="sla-status sla-pending"
+                          th:if="${ticket.firstResponseAt == null
+                          and ticket.responseSlaBreached != true}">
+                        Awaiting First Response
+                    </span>
+
+                </div>
+
+
+                <!-- First Response Time -->
+
+                <div class="sla-item">
+
+                    <label>First Response Time</label>
+
+                    <p th:text="${ticket.firstResponseAt != null
+                        ? #temporals.format(ticket.firstResponseAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Responded Yet'}">
+                    </p>
+
+                </div>
+
+
+                <!-- Resolution Deadline -->
+
+                <div class="sla-item">
+
+                    <label>Resolution Deadline</label>
+
+                    <p th:text="${ticket.resolutionDueAt != null
+                        ? #temporals.format(ticket.resolutionDueAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Available'}">
+                    </p>
+
+                    <span class="sla-status sla-bad"
+                          th:if="${ticket.slaBreached == true}">
+                        Resolution SLA Breached
+                    </span>
+
+                    <span class="sla-status sla-good"
+                          th:if="${ticket.slaBreached != true
+                          and (ticket.status.name() == 'RESOLVED'
+                          or ticket.status.name() == 'CLOSED')}">
+                        Resolved Within SLA
+                    </span>
+
+                    <span class="sla-status sla-pending"
+                          th:if="${ticket.slaBreached != true
+                          and ticket.status.name() != 'RESOLVED'
+                          and ticket.status.name() != 'CLOSED'}">
+                        Resolution Pending
+                    </span>
+
+                </div>
+
+
+                <!-- Resolved Date -->
+
+                <div class="sla-item">
+
+                    <label>Resolved Date</label>
+
+                    <p th:text="${ticket.resolvedAt != null
+                        ? #temporals.format(ticket.resolvedAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Resolved Yet'}">
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
         <!-- Success Message -->
 
         <div th:if="${successMessage}"
@@ -230,7 +406,7 @@
         <div th:if="${#lists.isEmpty(comments)}"
              class="empty">
 
-            No messages yet. Start the conversation below.
+            No messages yet.
 
         </div>
 
@@ -260,7 +436,6 @@
 
             <p class="comment-text"
                th:text="${comment.comment}">
-
             </p>
 
         </div>
@@ -270,25 +445,41 @@
 
         <div class="reply-box">
 
-            <h5 class="mb-3">Write a Reply</h5>
+            <!-- Reply form appears only when ticket is not CLOSED -->
 
-            <form th:action="@{/agent/tickets/{id}/comments(id=${ticket.id})}"
-                  method="post">
+            <div th:if="${ticket.status.name() != 'CLOSED'}">
 
-                <textarea name="comment"
-                          class="form-control mb-3"
-                          rows="4"
-                          placeholder="Type your reply to the employee..."
-                          required></textarea>
+                <h5 class="mb-3">Write a Reply</h5>
 
-                <button type="submit"
-                        class="btn btn-reply">
+                <form th:action="@{/agent/tickets/{id}/comments(id=${ticket.id})}"
+                      method="post">
 
-                    Send Reply
+                    <textarea name="comment"
+                              class="form-control mb-3"
+                              rows="4"
+                              placeholder="Type your reply to the employee..."
+                              required
+                              maxlength="2000"></textarea>
 
-                </button>
+                    <button type="submit"
+                            class="btn btn-reply">
 
-            </form>
+                        Send Reply
+
+                    </button>
+
+                </form>
+
+            </div>
+
+            <!-- Message displayed when ticket is CLOSED -->
+
+            <div th:if="${ticket.status.name() == 'CLOSED'}"
+                 class="alert alert-danger mb-0">
+
+                This ticket is closed. New comments are disabled.
+
+            </div>
 
         </div>
 
@@ -342,7 +533,6 @@
 
                 <p class="comment-text"
                    th:text="${note.note}">
-
                 </p>
 
             </div>

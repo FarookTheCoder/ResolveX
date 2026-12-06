@@ -4,15 +4,13 @@ package com.supporthub.service.impl;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.supporthub.entity.Notification;
 import com.supporthub.entity.Ticket;
 import com.supporthub.entity.User;
-
 import com.supporthub.enums.Role;
-
 import com.supporthub.repository.TicketRepository;
-
 import com.supporthub.service.TicketEscalationService;
 import com.supporthub.service.NotificationService;
 import com.supporthub.service.UserService;
@@ -21,33 +19,49 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class TicketEscalationServiceImpl implements TicketEscalationService {
+public class TicketEscalationServiceImpl
+        implements TicketEscalationService {
 
     private final TicketRepository ticketRepository;
     private final NotificationService notificationService;
     private final UserService userService;
 
     @Override
-    public void escalateTicket(Ticket ticket, String reason) {
+    @Transactional
+    public void escalateResponseSla(Ticket ticket, String reason) {
 
-        // Prevent duplicate escalation
-        if (Boolean.TRUE.equals(ticket.getEscalated())) {
+        if (Boolean.TRUE.equals(ticket.getResponseEscalated())) {
             return;
         }
 
-        // Mark ticket as escalated
-        ticket.setEscalated(true);
+        ticket.setResponseEscalated(true);
+        updateEscalationDetails(ticket, reason);
+    }
 
-        // Record escalation date and time
+    @Override
+    @Transactional
+    public void escalateResolutionSla(Ticket ticket, String reason) {
+
+        if (Boolean.TRUE.equals(ticket.getResolutionEscalated())) {
+            return;
+        }
+
+        ticket.setResolutionEscalated(true);
+        updateEscalationDetails(ticket, reason);
+    }
+
+    private void updateEscalationDetails(Ticket ticket, String reason) {
+
+        ticket.setEscalated(true);
         ticket.setEscalatedAt(LocalDateTime.now());
 
-        // Set first escalation level
-        ticket.setEscalationLevel(1);
+        if (ticket.getEscalationLevel() == null) {
+            ticket.setEscalationLevel(0);
+        }
 
-        // Store escalation reason
+        ticket.setEscalationLevel(ticket.getEscalationLevel() + 1);
         ticket.setEscalationReason(reason);
 
-        // Save escalated ticket
         ticketRepository.save(ticket);
 
         // Notify all active Admins and Super Admins
@@ -68,7 +82,8 @@ public class TicketEscalationServiceImpl implements TicketEscalationService {
                         + " - "
                         + ticket.getTitle()
                         + " has been escalated. Reason: "
-                        + reason);
+                        + reason
+                );
 
                 notificationService.createNotification(notification);
             }

@@ -146,13 +146,14 @@
     </div>
 
     <form th:action="@{/admin/users/create-admin}"
-          th:object="${user}"
+          th:object="${adminRequest}"
           method="post">
 
         <div class="field">
             <label>Full Name</label>
             <input type="text"
                    th:field="*{fullName}"
+                   maxlength="100"
                    placeholder="Enter full name"
                    required>
         </div>
@@ -161,6 +162,7 @@
             <label>Email Address</label>
             <input type="email"
                    th:field="*{email}"
+                   maxlength="254"
                    placeholder="Enter email address"
                    required>
         </div>
@@ -169,6 +171,7 @@
             <label>Password</label>
             <input type="password"
                    th:field="*{password}"
+                   maxlength="72"
                    placeholder="Create password"
                    minlength="8"
                    required>
@@ -178,6 +181,7 @@
             <label>Skills (Optional)</label>
             <input type="text"
                    th:field="*{skills}"
+                   maxlength="1000"
                    placeholder="Example: Java, Spring Boot, SQL">
         </div>
 

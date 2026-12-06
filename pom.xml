@@ -11,8 +11,8 @@
 	<groupId>com.supporthub</groupId>
 	<artifactId>SupportHub_IT_Service_ManagementSystem</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>SupportHub_IT_Service_ManagementSystem</name>
-	<description>A web-based IT support ticket management system with smart assignment and SLA monitoring</description>
+	<name>ResolveX</name>
+	<description>Enterprise IT service management with ticket workflows, SLA monitoring, role-based access and AI-assisted support</description>
 	<url/>
 	<licenses>
 		<license/>

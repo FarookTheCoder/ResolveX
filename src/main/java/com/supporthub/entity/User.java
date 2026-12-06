@@ -43,6 +43,7 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    @Column(length = 1000)
     private String skills;
 
     @Column(nullable = false)

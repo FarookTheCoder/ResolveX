@@ -47,7 +47,16 @@ public class UserInvitationController {
                             new IllegalArgumentException(
                                     "Logged-in user not found."));
 
-            Role selectedRole = Role.valueOf(role);
+            if (role == null || role.isBlank()) {
+                throw new IllegalArgumentException("Please select a valid role.");
+            }
+
+            Role selectedRole;
+            try {
+                selectedRole = Role.valueOf(role);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Please select a valid role.");
+            }
 
             UserInvitation invitation = invitationService.createInvitation(
                     email,

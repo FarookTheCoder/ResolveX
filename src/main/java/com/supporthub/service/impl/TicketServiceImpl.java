@@ -36,10 +36,8 @@ public class TicketServiceImpl implements TicketService {
     @Override
     public Ticket createTicket(Ticket ticket) {
 
-        // Calculate SLA response and resolution deadlines
         slaService.calculateDeadlines(ticket);
 
-        // Save ticket with SLA deadlines
         return ticketRepository.save(ticket);
     }
 
@@ -68,7 +66,6 @@ public class TicketServiceImpl implements TicketService {
         Ticket existingTicket = ticketRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        // Store the previous priority
         TicketPriority oldPriority = existingTicket.getPriority();
 
         existingTicket.setTitle(updatedTicket.getTitle());
@@ -77,16 +74,10 @@ public class TicketServiceImpl implements TicketService {
         existingTicket.setPriority(updatedTicket.getPriority());
         existingTicket.setResolutionNote(updatedTicket.getResolutionNote());
 
-        // Recalculate SLA only when priority changes on an unresolved ticket
         if (oldPriority != updatedTicket.getPriority()
-                && existingTicket.getResolvedAt() == null) {
+                && isActiveForSLA(existingTicket.getStatus())) {
 
             slaService.calculateDeadlines(existingTicket);
-
-            // Reset response breach if the first response is still pending
-            if (existingTicket.getFirstResponseAt() == null) {
-                existingTicket.setResponseSlaBreached(false);
-            }
         }
 
         return ticketRepository.save(existingTicket);
@@ -102,28 +93,18 @@ public class TicketServiceImpl implements TicketService {
 
         TicketPriority oldPriority = ticket.getPriority();
 
-        // No recalculation is needed if priority has not changed
         if (oldPriority == newPriority) {
             return ticket;
         }
 
-        // Update priority
         ticket.setPriority(newPriority);
 
-        // Recalculate SLA only for unresolved tickets
-        if (ticket.getResolvedAt() == null) {
-
+        if (isActiveForSLA(ticket.getStatus())) {
             slaService.calculateDeadlines(ticket);
-
-            // Reset response breach only if the first response is pending
-            if (ticket.getFirstResponseAt() == null) {
-                ticket.setResponseSlaBreached(false);
-            }
         }
 
         return ticketRepository.save(ticket);
     }
-
 
     // Delete a ticket using its ID
     @Override
@@ -137,39 +118,36 @@ public class TicketServiceImpl implements TicketService {
     public Ticket updateTicketStatus(
             Long ticketId, TicketStatus newStatus, Long changedBy) {
 
-        // Find the existing ticket
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        // Store the previous status
         TicketStatus oldStatus = ticket.getStatus();
 
-        // Record resolution details when a ticket is newly resolved
-        if (newStatus == TicketStatus.RESOLVED
-                && oldStatus != TicketStatus.RESOLVED) {
+        if (!isValidStatusTransition(oldStatus, newStatus)) {
+
+            throw new IllegalStateException(
+                    "Invalid ticket status transition from "
+                    + oldStatus + " to " + newStatus);
+        }
+
+        if (newStatus == TicketStatus.RESOLVED) {
 
             ticket.setResolvedAt(LocalDateTime.now());
 
-            // Identify the user who performed the resolution
             User resolver = userRepository.findById(changedBy)
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Store the ID only when the resolver is a Support Agent
             if (resolver.getRole() == Role.SUPPORT_AGENT) {
                 ticket.setResolvedByAgentId(resolver.getId());
             }
 
-            // Check whether the resolution deadline was exceeded
             slaService.checkResolutionBreach(ticket);
         }
 
-        // Update the ticket status
         ticket.setStatus(newStatus);
 
-        // Save the updated ticket
         Ticket updatedTicket = ticketRepository.save(ticket);
 
-        // Create history only when the status actually changes
         if (oldStatus != newStatus) {
 
             TicketHistory history = new TicketHistory();
@@ -180,11 +158,28 @@ public class TicketServiceImpl implements TicketService {
             history.setChangedBy(changedBy);
             history.setChangedAt(LocalDateTime.now());
 
-            // Save the ticket status history
             ticketHistoryService.saveHistory(history);
         }
 
         return updatedTicket;
+    }
+
+    // Validate permitted ticket status transitions
+    private boolean isValidStatusTransition(
+            TicketStatus oldStatus, TicketStatus newStatus) {
+
+        if (oldStatus == null || newStatus == null) {
+            return false;
+        }
+
+        return (oldStatus == TicketStatus.ASSIGNED
+                    && newStatus == TicketStatus.IN_PROGRESS)
+
+                || (oldStatus == TicketStatus.IN_PROGRESS
+                    && newStatus == TicketStatus.RESOLVED)
+
+                || (oldStatus == TicketStatus.RESOLVED
+                    && newStatus == TicketStatus.CLOSED);
     }
 
     // Retrieve all tickets assigned to a particular Support Agent
@@ -193,48 +188,57 @@ public class TicketServiceImpl implements TicketService {
         return ticketRepository.findByAssignedAgentId(agentId);
     }
 
-    // Assign a ticket to an active Support Agent
+    // Assign or reassign a ticket to an active Support Agent
     @Override
     public Ticket assignTicketToAgent(
             Long ticketId, Long agentId, Long changedBy) {
 
-        // Find the ticket
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        // Find the selected Support Agent
+        // Prevent assignment of resolved or closed tickets
+        if (ticket.getStatus() == TicketStatus.RESOLVED
+                || ticket.getStatus() == TicketStatus.CLOSED) {
+
+            throw new IllegalStateException(
+                    "Resolved or closed tickets cannot be assigned.");
+        }
+
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new RuntimeException("Support Agent not found"));
 
-        // Verify that the selected user has the SUPPORT_AGENT role
         if (agent.getRole() != Role.SUPPORT_AGENT) {
             throw new RuntimeException("Selected user is not a Support Agent");
         }
 
-        // Prevent assignment to inactive Support Agents
         if (!agent.isActive()) {
             throw new RuntimeException(
                     "Cannot assign ticket to an inactive Support Agent");
         }
 
-        // Store the previous status
         TicketStatus oldStatus = ticket.getStatus();
 
-        // Assign the ticket and update its status
-        ticket.setAssignedAgentId(agentId);
-        ticket.setStatus(TicketStatus.ASSIGNED);
+        // Change status only when assigning a new or reopened ticket
+        if (oldStatus == TicketStatus.CREATED
+                || oldStatus == TicketStatus.REOPENED) {
 
-        // Save the assigned ticket
+            ticket.setStatus(TicketStatus.ASSIGNED);
+        }
+
+        // Update the assigned agent without moving an in-progress
+        // ticket backwards to ASSIGNED
+        ticket.setAssignedAgentId(agentId);
+
         Ticket updatedTicket = ticketRepository.save(ticket);
 
-        // Save history only when the ticket status actually changes
-        if (oldStatus != TicketStatus.ASSIGNED) {
+        // Record history only when the ticket status changes
+        if (oldStatus != ticket.getStatus()) {
 
             TicketHistory history = new TicketHistory();
 
             history.setTicketId(ticketId);
             history.setOldStatus(oldStatus);
-            history.setNewStatus(TicketStatus.ASSIGNED);
+            history.setNewStatus(ticket.getStatus());
             history.setChangedBy(changedBy);
             history.setChangedAt(LocalDateTime.now());
 
@@ -249,37 +253,29 @@ public class TicketServiceImpl implements TicketService {
     @Transactional
     public Ticket reopenClosedTicket(Long ticketId, Long employeeId) {
 
-        // Find the requested ticket
         Ticket ticket = ticketRepository.findById(ticketId)
                 .orElseThrow(() -> new RuntimeException("Ticket not found"));
 
-        // Verify that the ticket belongs to the logged-in employee
         if (!ticket.getCreatedBy().equals(employeeId)) {
             throw new AccessDeniedException(
                     "You are not allowed to reopen this ticket");
         }
 
-        // Only CLOSED tickets can be reopened
         if (ticket.getStatus() != TicketStatus.CLOSED) {
             throw new IllegalStateException(
                     "Only closed tickets can be reopened");
         }
 
-        // Store the previous status
         TicketStatus oldStatus = ticket.getStatus();
 
-        // Change the status to REOPENED
         ticket.setStatus(TicketStatus.REOPENED);
 
-        // Remove the previous Support Agent assignment
+        slaService.restartResolutionSLA(ticket);
+
         ticket.setAssignedAgentId(null);
 
-        // Preserve resolvedAt and resolvedByAgentId as historical information
-
-        // Save the reopened ticket
         Ticket updatedTicket = ticketRepository.save(ticket);
 
-        // Record the reopening activity in ticket history
         TicketHistory history = new TicketHistory();
 
         history.setTicketId(ticketId);
@@ -306,5 +302,14 @@ public class TicketServiceImpl implements TicketService {
         return ticketRepository
                 .findByResolvedByAgentIdIsNotNullAndResolvedByAgentIdOrderByResolvedAtDesc(
                         agentId);
+    }
+
+    // Check whether a ticket is active for SLA calculations
+    private boolean isActiveForSLA(TicketStatus status) {
+
+        return status == TicketStatus.CREATED
+                || status == TicketStatus.ASSIGNED
+                || status == TicketStatus.IN_PROGRESS
+                || status == TicketStatus.REOPENED;
     }
 }

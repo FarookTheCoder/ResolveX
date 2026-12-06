@@ -71,6 +71,74 @@
             color: #647084;
         }
 
+        /* SLA Information */
+
+        .sla-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .sla-card h2 {
+            margin-bottom: 20px;
+            color: #202b45;
+            font-size: 21px;
+        }
+
+        .sla-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .sla-item {
+            padding: 18px;
+            background: #f7f7fc;
+            border-radius: 10px;
+            border-left: 4px solid #5145d9;
+        }
+
+        .sla-item label {
+            display: block;
+            color: #777;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .sla-item p {
+            font-weight: 600;
+            color: #263248;
+            overflow-wrap: anywhere;
+        }
+
+        .sla-status {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .sla-good {
+            background: #d1e7dd;
+            color: #146c43;
+        }
+
+        .sla-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .sla-bad {
+            background: #f8d7da;
+            color: #b02a37;
+        }
+
+        /* Conversation */
+
         .conversation {
             background: white;
             padding: 25px;
@@ -219,8 +287,13 @@
 
             .conversation,
             .ticket-info,
+            .sla-card,
             .internal-notes-section {
                 padding: 18px;
+            }
+
+            .sla-grid {
+                grid-template-columns: 1fr;
             }
 
             h1 {
@@ -278,6 +351,110 @@
     </div>
 
 
+    <!-- SLA Information -->
+
+    <section class="sla-card">
+
+        <h2>SLA Information</h2>
+
+        <div class="sla-grid">
+
+            <!-- First Response SLA -->
+
+            <div class="sla-item">
+
+                <label>First Response Deadline</label>
+
+                <p th:text="${ticket.responseDueAt != null
+                        ? #temporals.format(ticket.responseDueAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Available'}">
+                </p>
+
+                <span class="sla-status sla-bad"
+                      th:if="${ticket.responseSlaBreached == true}">
+                    Response SLA Breached
+                </span>
+
+                <span class="sla-status sla-good"
+                      th:if="${ticket.firstResponseAt != null
+                              and ticket.responseSlaBreached != true}">
+                    First Response Recorded
+                </span>
+
+                <span class="sla-status sla-pending"
+                      th:if="${ticket.firstResponseAt == null
+                              and ticket.responseSlaBreached != true}">
+                    Awaiting First Response
+                </span>
+
+            </div>
+
+
+            <!-- First Response Time -->
+
+            <div class="sla-item">
+
+                <label>First Response Time</label>
+
+                <p th:text="${ticket.firstResponseAt != null
+                        ? #temporals.format(ticket.firstResponseAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Responded Yet'}">
+                </p>
+
+            </div>
+
+
+            <!-- Resolution SLA -->
+
+            <div class="sla-item">
+
+                <label>Resolution Deadline</label>
+
+                <p th:text="${ticket.resolutionDueAt != null
+                        ? #temporals.format(ticket.resolutionDueAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Available'}">
+                </p>
+
+                <span class="sla-status sla-bad"
+                      th:if="${ticket.slaBreached == true}">
+                    Resolution SLA Breached
+                </span>
+
+                <span class="sla-status sla-good"
+                      th:if="${ticket.slaBreached != true
+                              and (ticket.status.name() == 'RESOLVED'
+                                   or ticket.status.name() == 'CLOSED')}">
+                    Resolved Within SLA
+                </span>
+
+                <span class="sla-status sla-pending"
+                      th:if="${ticket.slaBreached != true
+                              and ticket.status.name() != 'RESOLVED'
+                              and ticket.status.name() != 'CLOSED'}">
+                    Resolution Pending
+                </span>
+
+            </div>
+
+
+            <!-- Resolution Time -->
+
+            <div class="sla-item">
+
+                <label>Resolved Date</label>
+
+                <p th:text="${ticket.resolvedAt != null
+                        ? #temporals.format(ticket.resolvedAt, 'dd-MM-yyyy HH:mm')
+                        : 'Not Resolved Yet'}">
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
     <!-- Conversation History -->
 
     <div class="conversation">
@@ -311,25 +488,19 @@
 
                 <span class="author"
                       th:text="${commentAuthors[comment.userId]}">
-
                     User
-
                 </span>
 
                 <span class="date"
                       th:text="${#temporals.format(comment.createdAt, 'dd MMM yyyy, hh:mm a')}">
-
                     Date
-
                 </span>
 
             </div>
 
             <p class="comment-text"
                th:text="${comment.comment}">
-
                 Comment content
-
             </p>
 
         </div>
@@ -370,25 +541,19 @@
 
                 <span class="author"
                       th:text="${noteAuthors[note.userId]}">
-
                     Author
-
                 </span>
 
                 <span class="date"
                       th:text="${#temporals.format(note.createdAt, 'dd MMM yyyy, hh:mm a')}">
-
                     Date
-
                 </span>
 
             </div>
 
             <p class="comment-text"
                th:text="${note.note}">
-
                 Internal note content
-
             </p>
 
         </div>
@@ -405,13 +570,12 @@
 
                 <textarea name="note"
                           rows="4"
+                          maxlength="2000"
                           placeholder="Write a private note for the internal team..."
                           required></textarea>
 
                 <button type="submit" class="btn-note">
-
                     Add Internal Note
-
                 </button>
 
             </form>

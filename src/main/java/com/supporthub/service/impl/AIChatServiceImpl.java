@@ -1,6 +1,7 @@
 
 package com.supporthub.service.impl;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +24,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AIChatServiceImpl implements AIChatService {
 
+    private static final int MAX_USER_MESSAGE_LENGTH = 2000;
+
+    private static final int MAX_CONTEXT_MESSAGE_LENGTH = 1000;
+
     private final RestClient ollamaRestClient;
 
     private final AIChatConversationRepository conversationRepository;
@@ -34,7 +39,7 @@ public class AIChatServiceImpl implements AIChatService {
     @Value("${ollama.model}")
     private String model;
 
-    // Existing Ollama response generation method.
+    // Generate a response using Ollama.
     @Override
     public String generateResponse(String prompt) {
 
@@ -106,18 +111,26 @@ public class AIChatServiceImpl implements AIChatService {
                     "Message cannot be empty");
         }
 
+        if (message.length() > MAX_USER_MESSAGE_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Message cannot exceed 2000 characters.");
+        }
+
         AIChatConversation conversation = conversationRepository
                 .findByIdAndUser_Id(conversationId, userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Conversation not found"));
 
-        // Retrieve previous messages for context.
-        List<AIChatMessage> previousMessages = messageRepository
-                .findByConversation_IdOrderByCreatedAtAsc(
+        // Retrieve only the latest 10 messages from the database.
+        List<AIChatMessage> recentMessages = messageRepository
+                .findTop10ByConversation_IdOrderByCreatedAtDescIdDesc(
                         conversationId);
 
-        // Build the prompt using previous conversation history.
+        // Restore chronological order for the AI prompt.
+        Collections.reverse(recentMessages);
+
+        // Build the prompt using limited conversation history.
         StringBuilder prompt = new StringBuilder();
 
         prompt.append("""
@@ -142,14 +155,29 @@ public class AIChatServiceImpl implements AIChatService {
                 Previous conversation:
                 """);
 
-        for (AIChatMessage previousMessage : previousMessages) {
+        // Add recent messages in their original chronological order.
+        for (AIChatMessage previousMessage : recentMessages) {
+
+            String previousContent = previousMessage.getContent();
+
+            if (previousContent != null
+                    && previousContent.length()
+                            > MAX_CONTEXT_MESSAGE_LENGTH) {
+
+                previousContent = previousContent.substring(
+                        0,
+                        MAX_CONTEXT_MESSAGE_LENGTH
+                ) + "...";
+            }
+
             prompt.append("\n")
                     .append(previousMessage.getRole())
                     .append(": ")
-                    .append(previousMessage.getContent())
+                    .append(previousContent)
                     .append("\n");
         }
 
+        // Add the current employee message.
         prompt.append("\nUser: ")
                 .append(message)
                 .append("\nAssistant:");
@@ -157,7 +185,7 @@ public class AIChatServiceImpl implements AIChatService {
         // Generate the AI response.
         String aiResponse = generateResponse(prompt.toString());
 
-        // Save the employee's message.
+        // Save the complete employee message.
         AIChatMessage userMessage = new AIChatMessage();
 
         userMessage.setConversation(conversation);
@@ -166,7 +194,7 @@ public class AIChatServiceImpl implements AIChatService {
 
         messageRepository.save(userMessage);
 
-        // Save the AI response.
+        // Save the complete AI response.
         AIChatMessage assistantMessage = new AIChatMessage();
 
         assistantMessage.setConversation(conversation);
@@ -209,18 +237,21 @@ public class AIChatServiceImpl implements AIChatService {
 
         conversationRepository.delete(conversation);
     }
-    
- // Deletes all AI chat conversations and their messages belonging to a specific employee
+
+    // Delete all AI chat conversations and messages belonging to an employee.
     @Override
     @Transactional
     public void clearChatHistory(Long userId) {
 
         List<AIChatConversation> conversations =
-                conversationRepository.findByUser_IdOrderByUpdatedAtDesc(userId);
+                conversationRepository
+                        .findByUser_IdOrderByUpdatedAtDesc(userId);
 
         for (AIChatConversation conversation : conversations) {
 
-            messageRepository.deleteByConversation_Id(conversation.getId());
+            messageRepository.deleteByConversation_Id(
+                    conversation.getId()
+            );
 
             conversationRepository.delete(conversation);
         }

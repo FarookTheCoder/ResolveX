@@ -5,9 +5,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Iterator;
 import java.util.UUID;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
@@ -41,6 +44,11 @@ public class ProfileController {
 
     // Maximum allowed image size: 5 MB.
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+    // Maximum allowed image dimensions.
+    private static final int MAX_IMAGE_WIDTH = 6000;
+    private static final int MAX_IMAGE_HEIGHT = 6000;
+    private static final long MAX_IMAGE_PIXELS = 25_000_000L;
 
     // Display the profile page of the currently logged-in user.
     @GetMapping("/profile")
@@ -109,7 +117,6 @@ public class ProfileController {
 
         try {
 
-            // Validate that all password fields are provided.
             if (currentPassword == null || currentPassword.isBlank()
                     || newPassword == null || newPassword.isBlank()
                     || confirmPassword == null || confirmPassword.isBlank()) {
@@ -118,32 +125,26 @@ public class ProfileController {
                         "All password fields are required.");
             }
 
-            // Check whether the new password and confirmation match.
             if (!newPassword.equals(confirmPassword)) {
                 throw new IllegalArgumentException(
                         "New password and confirmation password do not match.");
             }
 
-            // Retrieve the currently logged-in user.
             User user = userService.getUserByEmail(authentication.getName())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Verify the current password and save the new password.
             userService.changePassword(
                     user.getId(),
                     currentPassword,
                     newPassword);
 
-            // Automatically log out the user after a successful password change.
             new SecurityContextLogoutHandler()
                     .logout(request, response, authentication);
 
-            // Redirect to login with a password-change success indicator.
             return "redirect:/login?passwordChanged";
 
         } catch (IllegalArgumentException e) {
 
-            // Keep the user logged in if password validation fails.
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
                     e.getMessage());
@@ -177,7 +178,6 @@ public class ProfileController {
 
         try {
 
-            // Determine the file extension from its content type.
             String extension = getImageExtension(file);
 
             if (extension == null) {
@@ -188,11 +188,12 @@ public class ProfileController {
                 return "redirect:/profile";
             }
 
-            // Verify that the uploaded content is actually an image.
-            if (ImageIO.read(file.getInputStream()) == null) {
+            String validationError = validateImageDimensions(file);
+
+            if (validationError != null) {
                 redirectAttributes.addFlashAttribute(
                         "errorMessage",
-                        "Invalid image file.");
+                        validationError);
 
                 return "redirect:/profile";
             }
@@ -200,13 +201,11 @@ public class ProfileController {
             User user = userService.getUserByEmail(authentication.getName())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Create the profile photo upload directory if necessary.
             Path uploadPath = Paths.get(PROFILE_UPLOAD_DIRECTORY)
                     .toAbsolutePath().normalize();
 
             Files.createDirectories(uploadPath);
 
-            // Generate a unique filename for the uploaded image.
             String fileName = UUID.randomUUID() + extension;
 
             Path destination = uploadPath.resolve(fileName).normalize();
@@ -215,15 +214,12 @@ public class ProfileController {
                 throw new IOException("Invalid upload path");
             }
 
-            // Save the new profile photo.
             file.transferTo(destination);
 
-            // Delete the previous profile photo.
             deleteOldImage(
                     user.getProfileImagePath(),
                     PROFILE_UPLOAD_DIRECTORY);
 
-            // Save the new image path in the database.
             String imagePath = "/uploads/profiles/" + fileName;
 
             userService.updateProfileImagePath(
@@ -253,12 +249,10 @@ public class ProfileController {
         User user = userService.getUserByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Delete the stored profile photo.
         deleteOldImage(
                 user.getProfileImagePath(),
                 PROFILE_UPLOAD_DIRECTORY);
 
-        // Clear the profile photo path in the database.
         userService.updateProfileImagePath(user.getId(), null);
 
         redirectAttributes.addFlashAttribute(
@@ -293,7 +287,6 @@ public class ProfileController {
 
         try {
 
-            // Check the uploaded image format.
             String extension = getImageExtension(file);
 
             if (extension == null) {
@@ -304,26 +297,24 @@ public class ProfileController {
                 return "redirect:/profile";
             }
 
-            // Verify that the uploaded content is actually an image.
-            if (ImageIO.read(file.getInputStream()) == null) {
+            String validationError = validateImageDimensions(file);
+
+            if (validationError != null) {
                 redirectAttributes.addFlashAttribute(
                         "errorMessage",
-                        "Invalid background image.");
+                        validationError);
 
                 return "redirect:/profile";
             }
 
-            // Retrieve the currently logged-in user.
             User user = userService.getUserByEmail(authentication.getName())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Create the background image directory if necessary.
             Path uploadPath = Paths.get(BACKGROUND_UPLOAD_DIRECTORY)
                     .toAbsolutePath().normalize();
 
             Files.createDirectories(uploadPath);
 
-            // Generate a unique filename.
             String fileName = UUID.randomUUID() + extension;
 
             Path destination = uploadPath.resolve(fileName).normalize();
@@ -332,15 +323,12 @@ public class ProfileController {
                 throw new IOException("Invalid upload path");
             }
 
-            // Save the new background image.
             file.transferTo(destination);
 
-            // Delete the previous background image.
             deleteOldImage(
                     user.getBackgroundImagePath(),
                     BACKGROUND_UPLOAD_DIRECTORY);
 
-            // Store the new background image path in the database.
             String imagePath = "/uploads/backgrounds/" + fileName;
 
             userService.updateBackgroundImagePath(
@@ -370,12 +358,10 @@ public class ProfileController {
         User user = userService.getUserByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Delete the stored background image.
         deleteOldImage(
                 user.getBackgroundImagePath(),
                 BACKGROUND_UPLOAD_DIRECTORY);
 
-        // Clear the background image path in the database.
         userService.updateBackgroundImagePath(user.getId(), null);
 
         redirectAttributes.addFlashAttribute(
@@ -385,20 +371,109 @@ public class ProfileController {
         return "redirect:/profile";
     }
 
-    // Returns the supported image extension based on the uploaded content type.
-    private String getImageExtension(MultipartFile file) {
+    // Validate actual image format and dimensions before saving.
+    private String validateImageDimensions(MultipartFile file)
+            throws IOException {
 
-        String contentType = file.getContentType();
+        try (ImageInputStream imageInputStream =
+                     ImageIO.createImageInputStream(file.getInputStream())) {
 
-        if ("image/jpeg".equalsIgnoreCase(contentType)) {
-            return ".jpg";
-        } else if ("image/png".equalsIgnoreCase(contentType)) {
-            return ".png";
-        } else if ("image/gif".equalsIgnoreCase(contentType)) {
-            return ".gif";
+            if (imageInputStream == null) {
+                return "Invalid image file.";
+            }
+
+            Iterator<ImageReader> readers =
+                    ImageIO.getImageReaders(imageInputStream);
+
+            if (!readers.hasNext()) {
+                return "Invalid or unsupported image file.";
+            }
+
+            ImageReader reader = readers.next();
+
+            try {
+
+                reader.setInput(imageInputStream);
+
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+
+                if (width <= 0 || height <= 0) {
+                    return "Invalid image dimensions.";
+                }
+
+                if (width > MAX_IMAGE_WIDTH
+                        || height > MAX_IMAGE_HEIGHT) {
+
+                    return "Image dimensions must not exceed "
+                            + MAX_IMAGE_WIDTH + " x "
+                            + MAX_IMAGE_HEIGHT + " pixels.";
+                }
+
+                long totalPixels = (long) width * height;
+
+                if (totalPixels > MAX_IMAGE_PIXELS) {
+                    return "Image must not contain more than "
+                            + MAX_IMAGE_PIXELS + " pixels.";
+                }
+
+                // Verify that the image can actually be decoded.
+                if (reader.read(0) == null) {
+                    return "Invalid image file.";
+                }
+
+            } finally {
+                reader.dispose();
+            }
         }
 
         return null;
+    }
+
+    // Returns the supported image extension based on the actual image format.
+    private String getImageExtension(MultipartFile file) throws IOException {
+
+        try (ImageInputStream imageInputStream =
+                     ImageIO.createImageInputStream(file.getInputStream())) {
+
+            if (imageInputStream == null) {
+                return null;
+            }
+
+            Iterator<ImageReader> readers =
+                    ImageIO.getImageReaders(imageInputStream);
+
+            if (!readers.hasNext()) {
+                return null;
+            }
+
+            ImageReader reader = readers.next();
+
+            try {
+
+                reader.setInput(imageInputStream);
+
+                String format = reader.getFormatName();
+
+                if ("JPEG".equalsIgnoreCase(format)
+                        || "JPG".equalsIgnoreCase(format)) {
+                    return ".jpg";
+                }
+
+                if ("PNG".equalsIgnoreCase(format)) {
+                    return ".png";
+                }
+
+                if ("GIF".equalsIgnoreCase(format)) {
+                    return ".gif";
+                }
+
+                return null;
+
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     // Safely deletes an old uploaded image from its storage directory.
@@ -415,13 +490,11 @@ public class ProfileController {
             Path uploadPath = Paths.get(uploadDirectory)
                     .toAbsolutePath().normalize();
 
-            // Extract the filename from the stored image path.
             String fileName = imagePath.substring(
                     imagePath.lastIndexOf('/') + 1);
 
             Path oldFile = uploadPath.resolve(fileName).normalize();
 
-            // Ensure that the file belongs to the expected directory.
             if (oldFile.startsWith(uploadPath)) {
                 Files.deleteIfExists(oldFile);
             }

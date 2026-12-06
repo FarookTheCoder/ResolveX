@@ -33,7 +33,7 @@ public class Ticket {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 150)
     private String title;
 
     @Column(nullable = false, columnDefinition = "TEXT")
@@ -70,7 +70,13 @@ public class Ticket {
     // Tracks whether the first response SLA was breached
     private Boolean responseSlaBreached = false;
 
-    // Automatic ticket escalation tracking
+    // Tracks whether the response SLA escalation has already happened
+    private Boolean responseEscalated = false;
+
+    // Tracks whether the resolution SLA escalation has happened
+    private Boolean resolutionEscalated = false;
+
+    // Overall ticket escalation tracking
     private Boolean escalated = false;
 
     private LocalDateTime escalatedAt;

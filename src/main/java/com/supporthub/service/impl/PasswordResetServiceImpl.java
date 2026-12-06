@@ -15,6 +15,8 @@ import com.supporthub.entity.User;
 import com.supporthub.repository.PasswordResetOtpRepository;
 import com.supporthub.service.PasswordResetService;
 import com.supporthub.service.UserService;
+import com.supporthub.validation.PasswordRules;
+import com.supporthub.validation.UserInputRules;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,7 +48,15 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             return message;
         }
 
-        Optional<User> user = userService.getUserByEmail(email.trim());
+        String normalizedEmail;
+
+        try {
+            normalizedEmail = UserInputRules.normalizeEmail(email);
+        } catch (IllegalArgumentException e) {
+            return message;
+        }
+
+        Optional<User> user = userService.getUserByEmail(normalizedEmail);
 
         // Do not reveal whether an email is registered.
         if (user.isEmpty()) {
@@ -54,7 +64,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
 
         Optional<PasswordResetOtp> existingOtp =
-                otpRepository.findByEmail(email.trim());
+                otpRepository.findByEmail(normalizedEmail);
 
         // Prevent repeated OTP requests within 60 seconds.
         if (existingOtp.isPresent()) {
@@ -62,8 +72,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             PasswordResetOtp previousOtp = existingOtp.get();
 
             if (previousOtp.getCreatedAt() != null
-                    && previousOtp.getCreatedAt().plusSeconds(
-                            RESEND_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
+                    && previousOtp.getCreatedAt()
+                            .plusSeconds(RESEND_COOLDOWN_SECONDS)
+                            .isAfter(LocalDateTime.now())) {
 
                 return message;
             }
@@ -74,18 +85,14 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 RANDOM.nextInt(1_000_000));
 
         // Remove the previous OTP before creating a new one.
-        otpRepository.deleteByEmail(email.trim());
+        otpRepository.deleteByEmail(normalizedEmail);
 
         PasswordResetOtp resetOtp = new PasswordResetOtp();
 
-        resetOtp.setEmail(email.trim());
-
-        // Store only the BCrypt hash of the OTP.
+        resetOtp.setEmail(normalizedEmail);
         resetOtp.setOtpHash(passwordEncoder.encode(otp));
-
         resetOtp.setExpiresAt(
                 LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES));
-
         resetOtp.setAttempts(0);
         resetOtp.setUsed(false);
 
@@ -94,7 +101,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         // Prepare the OTP email.
         SimpleMailMessage mail = new SimpleMailMessage();
 
-        mail.setTo(email.trim());
+        mail.setTo(normalizedEmail);
         mail.setSubject("ResolveX - Password Reset OTP");
 
         mail.setText(
@@ -112,16 +119,19 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
             mailSender.send(mail);
 
-            log.info("Password reset OTP email submitted successfully for {}",
-                    email);
+            log.info(
+                    "Password reset OTP email submitted successfully for {}",
+                    normalizedEmail);
 
         } catch (Exception e) {
 
-            // Log the actual SMTP exception for troubleshooting.
-            log.error("Failed to send password reset OTP to {}", email, e);
+            log.error(
+                    "Failed to send password reset OTP to {}",
+                    normalizedEmail,
+                    e);
 
             // Remove the OTP if email sending fails.
-            otpRepository.deleteByEmail(email.trim());
+            otpRepository.deleteByEmail(normalizedEmail);
 
             throw new RuntimeException(
                     "Unable to send OTP email. Please try again.", e);
@@ -133,7 +143,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     // Verifies the OTP and resets the user's password.
     @Override
     public String resetPassword(
-            String email, String otp, String newPassword) {
+            String email,
+            String otp,
+            String newPassword) {
 
         if (email == null || email.isBlank()
                 || otp == null || otp.isBlank()) {
@@ -142,15 +154,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                     "Email and OTP are required");
         }
 
-        if (newPassword == null || newPassword.length() < 8) {
+        PasswordRules.validate(newPassword);
+        String normalizedEmail = UserInputRules.normalizeEmail(email);
 
-            throw new IllegalArgumentException(
-                    "Password must contain at least 8 characters");
-        }
-
-        PasswordResetOtp resetOtp = otpRepository.findByEmail(email.trim())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Invalid or expired OTP"));
+        PasswordResetOtp resetOtp =
+                otpRepository.findByEmail(normalizedEmail)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Invalid or expired OTP"));
 
         // Check whether the OTP has already been used.
         if (resetOtp.isUsed()) {
@@ -160,9 +170,9 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
 
         // Check OTP expiry.
-        if (resetOtp.getExpiresAt().isBefore(LocalDateTime.now())) {
+        if (!resetOtp.getExpiresAt().isAfter(LocalDateTime.now())) {
 
-            otpRepository.deleteByEmail(email.trim());
+            otpRepository.deleteByEmail(normalizedEmail);
 
             throw new IllegalArgumentException(
                     "OTP has expired. Please request a new OTP.");
@@ -194,12 +204,14 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
 
         // Update the password using the existing UserService.
-        userService.resetPassword(email.trim(), newPassword);
+        userService.resetPassword(normalizedEmail, newPassword);
 
         // Invalidate the OTP after successful password reset.
-        otpRepository.deleteByEmail(email.trim());
+        otpRepository.deleteByEmail(normalizedEmail);
 
-        log.info("Password reset completed successfully for {}", email);
+        log.info(
+                "Password reset completed successfully for {}",
+                normalizedEmail);
 
         return "Password reset successfully";
     }

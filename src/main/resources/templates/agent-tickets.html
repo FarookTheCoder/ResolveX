@@ -195,26 +195,20 @@
                                         class="form-select status-select mb-2"
                                         required>
 
-                                    <option value="ASSIGNED"
-                                            th:selected="${ticket.status.name() == 'ASSIGNED'}">
-                                        ASSIGNED
+                                    <option th:value="${ticket.status}"
+                                            th:text="${ticket.status}"
+                                            selected
+                                            disabled>
                                     </option>
 
-                                    <option value="IN_PROGRESS"
-                                            th:selected="${ticket.status.name() == 'IN_PROGRESS'}">
+                                    <option th:if="${ticket.status.name() == 'ASSIGNED'}"
+                                            value="IN_PROGRESS">
                                         IN_PROGRESS
                                     </option>
 
-                                    <option value="RESOLVED"
-                                            th:selected="${ticket.status.name() == 'RESOLVED'}">
+                                    <option th:if="${ticket.status.name() == 'IN_PROGRESS'}"
+                                            value="RESOLVED">
                                         RESOLVED
-                                    </option>
-
-                                    <option th:if="${ticket.status.name() == 'REOPENED'}"
-                                            value="REOPENED"
-                                            selected
-                                            disabled>
-                                        REOPENED
                                     </option>
 
                                 </select>
@@ -223,6 +217,7 @@
                                 <textarea name="resolutionNote"
                                           class="form-control resolution-note mb-2"
                                           placeholder="Enter resolution note (required when resolving)"
+                                          maxlength="2000"
                                           rows="2"></textarea>
 
                                 <!-- Update Button -->
